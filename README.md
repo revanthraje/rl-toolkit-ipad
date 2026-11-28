@@ -44,6 +44,13 @@ Tap the pen button next to the title. A blank, endless dotted page opens on the 
 - **Show all writing** zooms out to fit everything; the bin clears the page (undo brings it back).
 - The page, the zoom and whether the panel is open are saved on the device (not synced between devices).
 
+## Link trail
+
+When you follow a link from one card to another (a **Related** button or a linked name in the text), a chain appears
+above the tab bar: A → B → C → D → E. Tap any card in the chain to go straight back to it; everything after it is
+forgotten (tap C and the chain becomes A → B → C). Following a new link from there extends the chain again. Opening a
+card from the Deck tab or the quiz starts a new chain; the × forgets it. The chain lasts until the app is closed.
+
 ## Progress
 
 - Rate each card 1–5 after flipping. Confidence is a running average, shown as a percentage.
@@ -79,5 +86,5 @@ Deleting the home-screen app deletes its local copy; with sync on, reconnecting 
 
 ## Updating the cards later
 
-Replace `cards.json` in the repository and raise the number in `rl-ipad-v1` in `sw.js` (to `v2`, and so on).
+Replace `cards.json` in the repository and raise the number in `rl-ipad-v2` in `sw.js` (to `v3`, and so on).
 The app picks up the new version the next time it is opened online (open it twice).

@@ -44,6 +44,25 @@ Tap the pen button next to the title. A blank, endless dotted page opens on the 
 - **Show all writing** zooms out to fit everything; the bin clears the page (undo brings it back).
 - The page, the zoom and whether the panel is open are saved on the device (not synced between devices).
 
+## Review schedule (spaced repetition)
+
+**Order: due for review** (the default) shows the cards whose review date has come, most overdue first, then up to
+10 new cards a day in book order. Each rating sets the next review: Blank → again in a few cards (10 minutes), Shaky →
+1 day, Okay → ×1.5, Good → ×2.5, Mastered → ×3.5 (at least 2, 4 and 7 days; at most a year). The rating buttons show
+the interval each would give. When nothing is left: **Learn 10 new cards**, **Study ahead (weakest first)** or check
+again later. The Progress tab shows how many cards fall due on each of the next 7 days. Tap the Order pill to switch
+to deck order or weakest first. Cards rated before this existed get a starting interval from their confidence.
+
+## Proof practice and card pages
+
+**Mode: prove it** puts the statement on the front of each card. Work out a proof or derivation, then tap: the back
+opens with the proof idea expanded, and you rate how close your proof was (this schedules the card like any review).
+On the iPad in landscape it opens the writing space on the card's own page.
+
+The writing space has two kinds of page: **This card** (each card has its own page, which follows the card on the left
+and comes back whenever the card does) and **Scratch** (one shared page; writing from before this update is there).
+Deck tiles show ✎ on cards that have writing. Copy on one page and paste on another.
+
 ## Link trail
 
 When you follow a link from one card to another (a **Related** button or a linked name in the text), a chain appears
@@ -86,5 +105,5 @@ Deleting the home-screen app deletes its local copy; with sync on, reconnecting 
 
 ## Updating the cards later
 
-Replace `cards.json` in the repository and raise the number in `rl-ipad-v2` in `sw.js` (to `v3`, and so on).
+Replace `cards.json` in the repository and raise the number in `rl-ipad-v3` in `sw.js` (to `v4`, and so on).
 The app picks up the new version the next time it is opened online (open it twice).

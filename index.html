@@ -60,6 +60,7 @@ main{max-width:760px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .front{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 0}
 .front h2{margin:0;font-size:clamp(26px,7vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
 .front .fld{color:var(--mute);font-size:16px}
+.front.prv{justify-content:flex-start;gap:8px;padding-top:12px}.front.prv h3{margin:0;font-size:24px;line-height:1.2;font-weight:800}.front.prv .lbl{margin:0}
 .conf{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
 .meter{flex:1;max-width:220px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
 .meter i{display:block;height:100%;border-radius:4px}
@@ -84,6 +85,7 @@ details[open] summary::before{content:"▾ "}
 .rate .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .rb{border:0;border-radius:12px;min-height:56px;padding:6px 2px;color:#fff;font-weight:800;font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .rb small{font-size:11px;font-weight:600;opacity:.95}
+.rb small.iv{font-weight:500;opacity:.85;font-variant-numeric:tabular-nums}
 .rb:active{transform:scale(.95)}
 .rb[data-r="3"]{color:#2b2200}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
@@ -115,6 +117,11 @@ mjx-container[display=true]{margin:.5em 0!important}
 .stat{background:var(--card);border-radius:14px;padding:12px;text-align:center}
 .stat b{display:block;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--mute)}
+.sch{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:96px}
+.sch div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sch i{display:block;width:100%;max-width:44px;background:var(--chrome);border-radius:5px 5px 0 0;min-height:2px}
+:root[data-theme=dark] .sch i{background:#7c86d6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sch i{background:#7c86d6}}
 .hist{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:6px 0 14px}
 .hist i{display:block;height:100%}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
@@ -172,6 +179,10 @@ textarea{width:100%;min-height:90px;font:13px ui-monospace,Menlo,monospace;borde
 .isep{width:1px;height:24px;background:rgba(255,255,255,.25);margin:0 3px;flex:none}
 .isp{flex:1}
 @media(max-width:1100px){.ib{width:32px}.ikc{margin:0 2px}.isep{margin:0 1px}} /* 1024-wide iPads: keep the toolbar on one row */
+.ipg{display:flex;gap:6px;padding:0 8px 8px}
+.ipg button{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.ipg button[aria-pressed=true]{background:#fff;color:var(--chrome)}
+.ipg #ikPgS{flex:none}
 .ibox{position:relative;flex:1;overflow:hidden;background:var(--card);color:var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .ibox canvas{position:absolute;left:0;top:0;display:block;touch-action:none}
 .ihint{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}
@@ -207,6 +218,7 @@ body.trailon main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
       <button class="pill" id="filtBtn">Filter: All</button>
       <button class="pill" id="shufBtn">↻ New shuffle</button>
       <button class="pill" id="ordBtn">Order: weakest first</button>
+      <button class="pill" id="modeBtn" title="Recall: name on the front. Prove it: the statement on the front; prove it, then compare with the proof idea.">Mode: recall</button>
     </div>
     <div class="sheet" id="filt" hidden>
       <h4>Sections</h4><div class="secchips" id="secChips"></div>
@@ -230,6 +242,7 @@ body.trailon main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 
   <section class="view" id="v-prog" hidden>
     <div class="stats" id="stats"></div>
+    <div class="sheet"><h4>Review schedule</h4><div class="sch" id="sched"></div><div class="hint" style="text-align:left;margin-top:8px" id="schedTxt"></div></div>
     <div class="sheet"><h4>Confidence across the deck</h4><div class="hist" id="hist"></div><div class="legend" id="legend2"></div></div>
     <div class="sheet"><h4>By section (average confidence)</h4><div id="secStats"></div></div>
     <div class="sheet"><h4>Quiz: understanding (separate from recall confidence)</h4><div class="stats" id="qstats" style="margin-bottom:6px"></div><div id="qsecStats"></div></div>
@@ -274,6 +287,7 @@ body.trailon main{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
     <button class="ib" id="ikClear" type="button" title="Clear everything (undo brings it back)" aria-label="Clear everything"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
     <button class="ib" id="ikClose" type="button" title="Close the writing space" aria-label="Close the writing space"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div class="ipg"><button type="button" id="ikPgC" aria-pressed="true">This card</button><button type="button" id="ikPgS" aria-pressed="false">Scratch</button></div>
   <div class="ibox" id="ikBox"><canvas id="ikCv"></canvas><div class="ihint" id="ikHint">Write with Apple Pencil or a finger. Once the Pencil is used, one finger scrolls. Two fingers scroll and zoom.</div></div>
 </aside>
 
@@ -292,7 +306,8 @@ window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg
 const MJ='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js';
 const KEY='rlcards-progress-v1',RATES=[[1,'Blank'],[2,'Shaky'],[3,'Okay'],[4,'Good'],[5,'Mastered']];
 const MAP={1:0,2:25,3:50,4:75,5:100};
-let ordered=false;try{ordered=localStorage.getItem('rlcards-order')==='deck'}catch(e){}
+let order='due';try{const o=localStorage.getItem('rlcards-order');order=o==='deck'?'deck':o==='weak'?'weak':'due'}catch(e){} // 'shuffle' (older setting) means due
+let ordered=order==='deck',extraNew=0,prove=false;try{prove=localStorage.getItem('rlipad-mode')==='prove'}catch(e){}
 let D,P={},queue=[],pos=0,back=false,filt={secs:new Set(),tiers:new Set([1,2,3,4])},mathReady=false,hist=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -300,6 +315,19 @@ function load(){try{P=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){P
 function store(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
 function save(){store();if(window.syncLater)syncLater()} // every local change also queues a sync
 const conf=id=>P[id]?P[id].c:null;
+/* spaced repetition: each rated card has an interval iv (days) and is due at t + iv. Entries rated before this
+   existed (or by the original app, which shares the progress) have no iv: it is derived from the confidence. */
+const DAY=864e5,NEWDAY=10;
+const ivOf=e=>e?(e.iv!=null?e.iv:[0,1,1,3,7,14][cLevel(e.c)]||1):null;
+const dueAt=id=>{const e=P[id];return e?e.t+ivOf(e)*DAY:null};
+const isDue=id=>P[id]&&dueAt(id)<=Date.now();
+function nextIv(e,r){const p=e?ivOf(e):0;return Math.min(365,r===1?10/1440:r===2?1:r===3?Math.max(2,p*1.5):r===4?Math.max(4,p*2.5):Math.max(7,p*3.5))}
+const fmtIv=d=>d<1/24?Math.max(1,Math.round(d*1440))+' min':d<1?Math.round(d*24)+' h':d<45?Math.round(d)+' d':d<330?Math.round(d/30)+' mo':Math.round(d/365)+' y';
+const newToday=()=>{const sod=new Date().setHours(0,0,0,0);return Object.values(P).filter(e=>e.f>=sod).length};
+function dueQueue(pool){const now=Date.now();
+  const due=pool.filter(c=>P[c.id]&&dueAt(c.id)<=now).map(c=>({id:c.id,k:(now-dueAt(c.id))/((ivOf(P[c.id])+1)*DAY)})).sort((a,b)=>b.k-a.k).map(x=>x.id);
+  return due.concat(pool.filter(c=>!P[c.id]).slice(0,Math.max(0,NEWDAY+extraNew-newToday())).map(c=>c.id))} // overdue first, then new cards in book order
+function pop(t){const el=document.querySelector('.toast');if(!el)return;el.textContent=t;el.classList.add('on');clearTimeout(pop.t);pop.t=setTimeout(()=>el.classList.remove('on'),1600)}
 /* quiz confidence: separate per-card score from multiple-choice answers, {c,n,k,t,h:{qid:[ok,t]}} */
 const QKEY='rlcards-quiz-v1';let Qz={},QZ=null,qlen=10;
 function loadQ(){try{Qz=JSON.parse(localStorage.getItem(QKEY)||'{}')||{}}catch(e){Qz={}}}
@@ -311,14 +339,14 @@ const cLevel=c=>c==null?0:c<20?1:c<40?2:c<60?3:c<80?4:5;
 const cColor=c=>`var(--c${cLevel(c)})`;
 const cName=c=>c==null?'New':['New','Blank','Shaky','Okay','Good','Mastered'][cLevel(c)];
 const secOf=k=>D.sections.find(s=>s.key===k);
-const byId=id=>D.cards.find(c=>c.id===id);
+const byId=id=>D.cards.find(c=>c.id===id);window.__card=byId;
 const stars=t=>'★'.repeat(5-t);
 
 function buildQueue(startId){
   const pool=D.cards.filter(c=>(!filt.secs.size||filt.secs.has(c.sec))&&filt.tiers.has(c.tier));
   // least confident first; random jitter shuffles cards of similar confidence
   queue=ordered?pool.map(c=>c.id) // deck order: sections in book order, as on the Deck tab
-    :pool.map(c=>({c,k:(conf(c.id)??-20)+Math.random()*15})).sort((a,b)=>a.k-b.k).map(x=>x.c.id);
+    :order==='due'?dueQueue(pool):pool.map(c=>({c,k:(conf(c.id)??-20)+Math.random()*15})).sort((a,b)=>a.k-b.k).map(x=>x.c.id);
   pos=Math.max(0,startId?queue.indexOf(startId):0);back=false;hist=[];
   try{sessionStorage.setItem('rlq',JSON.stringify({queue,pos}))}catch(e){}
   updFiltLabel();render('in');
@@ -327,13 +355,14 @@ function updFiltLabel(){
   const s=filt.secs.size?`${filt.secs.size} section${filt.secs.size>1?'s':''}`:'All';
   const t=filt.tiers.size===4?'':' · '+[...filt.tiers].sort().map(x=>D.tiers[x]).join(', ');
   $('filtBtn').textContent='Filter: '+s+t;
-  $('ordBtn').textContent=ordered?'Order: deck order':'Order: weakest first';$('ordBtn').classList.toggle('on',ordered);
-  $('shufBtn').textContent=ordered?'↺ Back to start':'↻ New shuffle';
-  $('applyF').textContent=ordered?'Show these cards in deck order':'Shuffle these cards, least confident first';
+  $('ordBtn').textContent={due:'Order: due for review',deck:'Order: deck order',weak:'Order: weakest first'}[order];$('ordBtn').classList.toggle('on',order!=='due');
+  $('shufBtn').textContent=ordered?'↺ Back to start':order==='due'?'↻ Refresh':'↻ New shuffle';
+  $('applyF').textContent=ordered?'Show these cards in deck order':order==='due'?'Show what is due in these cards':'Shuffle these cards, least confident first';
+  $('modeBtn').textContent=prove?'Mode: prove it':'Mode: recall';$('modeBtn').classList.toggle('on',prove);
 }
 function header(){
   const done=Math.min(pos,queue.length);
-  $('qinfo').innerHTML=queue.length?`Card ${Math.min(pos+1,queue.length)} of ${queue.length}<br>${ordered?'in deck order':'least confident first'}`:'No cards';
+  $('qinfo').innerHTML=queue.length?`Card ${Math.min(pos+1,queue.length)} of ${queue.length}<br>${ordered?'in deck order':order==='due'?'due for review':'least confident first'}${prove?' · proofs':''}`:'No cards';
   $('qbar').style.width=(queue.length?100*done/queue.length:0)+'%';
 }
 function typeset(el){if(mathReady){MathJax.typesetClear([el]);MathJax.typesetPromise([el]).catch(()=>{})}}
@@ -341,7 +370,16 @@ function typeset(el){if(mathReady){MathJax.typesetClear([el]);MathJax.typesetPro
 function render(anim){
   header();
   const el=$('card');
-  if(!queue.length){el.innerHTML='<div class="front"><h2>No cards</h2><div class="fld">Change the filter to add some.</div></div>';return}
+  if(window.inkFollow)inkFollow(pos<queue.length?queue[pos]:null);
+  if(!queue.length&&order!=='due'){el.innerHTML='<div class="front"><h2>No cards</h2><div class="fld">Change the filter to add some.</div></div>';return}
+  if(pos>=queue.length&&order==='due'){
+    el.style.setProperty('--sec','#1e9e57');const now=Date.now(),pool=D.cards.filter(c=>(!filt.secs.size||filt.secs.has(c.sec))&&filt.tiers.has(c.tier));
+    const later=pool.filter(c=>P[c.id]&&dueAt(c.id)>now).map(c=>dueAt(c.id)).sort((a,b)=>a-b),day=later.filter(t=>t<=now+DAY).length,left=pool.filter(c=>!P[c.id]).length;
+    el.innerHTML=`<div class="front"><h2>${queue.length?'All caught up':'Nothing due'}</h2><div class="fld">${queue.length?`You reviewed ${queue.length} card${queue.length>1?'s':''}. `:''}${later.length?`The next card is due in ${fmtIv((later[0]-now)/DAY)}; ${day} come due within a day.`:'No reviews are scheduled yet.'}</div>
+      <div class="btns" style="justify-content:center">${left?`<button class="nbtn" id="moreNew">Learn ${Math.min(NEWDAY,left)} new cards</button>`:''}<button class="nbtn" id="ahead">Study ahead (weakest first)</button><button class="nbtn" id="recheck">Check again</button></div></div>`;
+    if($('moreNew'))$('moreNew').onclick=e=>{e.stopPropagation();extraNew+=NEWDAY;buildQueue()};
+    $('ahead').onclick=e=>{e.stopPropagation();setOrder('weak')};$('recheck').onclick=e=>{e.stopPropagation();buildQueue()};return;
+  }
   if(pos>=queue.length){
     el.style.setProperty('--sec','#1e9e57');
     el.innerHTML=`<div class="front"><h2>Round complete</h2><div class="fld">You went through ${queue.length} cards. ${ordered?'Start again from the first card.':'Start a new shuffle: cards you rated lowest will come first.'}</div><button class="go" id="again">${ordered?'Start again':'New shuffle'}</button></div>`;
@@ -350,14 +388,18 @@ function render(anim){
   const x=byId(queue[pos]),s=secOf(x.sec),c=conf(x.id);
   el.style.setProperty('--sec',s.color);
   const meta=`<div class="meta"><span class="chip">${esc(s.title)}</span><span class="tier">${x.n} · ${stars(x.tier)} ${D.tiers[x.tier]}</span></div>`;
-  const meter=`<div class="conf">Confidence <div class="meter"><i style="width:${c??0}%;background:${cColor(c)}"></i></div><b style="color:${cColor(c)}">${c==null?'New':c+'%'}</b></div>`+(x.qz?`<div class="conf">Quiz <div class="meter"><i style="width:${qconf(x.id)??0}%;background:${cColor(qconf(x.id))}"></i></div><b style="color:${cColor(qconf(x.id))}">${qconf(x.id)==null?'Not taken':qconf(x.id)+'%'}</b></div>`:'');
-  if(!back){
+  const dA=dueAt(x.id),rv=`<div class="conf">Review <b style="color:var(--ink)">${dA==null?'new card':dA<=Date.now()?'due now':'in '+fmtIv((dA-Date.now())/DAY)}</b></div>`;
+  const meter=rv+`<div class="conf">Confidence <div class="meter"><i style="width:${c??0}%;background:${cColor(c)}"></i></div><b style="color:${cColor(c)}">${c==null?'New':c+'%'}</b></div>`+(x.qz?`<div class="conf">Quiz <div class="meter"><i style="width:${qconf(x.id)??0}%;background:${cColor(qconf(x.id))}"></i></div><b style="color:${cColor(qconf(x.id))}">${qconf(x.id)==null?'Not taken':qconf(x.id)+'%'}</b></div>`:'');
+  if(!back&&prove){
+    const wide=window.matchMedia&&matchMedia('(orientation:landscape) and (min-width:900px)').matches;
+    el.innerHTML=meta+`<div class="front prv"><div class="lbl">PROVE OR DERIVE</div><h3>${x.name}</h3><div class="stmt">${x.st}</div>${meter}</div><div class="tap">${wide?'Work it out in the writing space on the right (this card has its own page), then tap':'Work it out on paper, then tap'} to compare with the proof idea</div>`;
+  }else if(!back){
     el.innerHTML=meta+`<div class="front"><h2>${x.name}</h2><div class="fld">${x.field}</div>${meter}</div><div class="tap">Recall the idea, the statement and its variants, then tap to check</div>`;
   }else{
     const ver=x.ver.length?`<div class="lbl">VERSIONS &amp; VARIANTS</div><ul>${x.ver.map(v=>`<li>${v}</li>`).join('')}</ul>`:'';
     const rel=x.rel.length?`<div class="lbl">RELATED</div><div class="rel">${x.rel.map(r=>{const y=byId(r);return `<button data-id="${r}">${y.n} ${y.name}</button>`}).join('')}</div>`:'';
-    const more=`<details><summary>Proof idea, example &amp; where it is used</summary><div class="lbl">DETAILS &amp; PROOF IDEA</div>${x.det}<div class="lbl">EXAMPLE</div>${x.ex}<div class="lbl">IN RL THEORY</div>${x.use}${x.link?`<div class="lbl">FURTHER READING</div><div class="more"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.ll)}</a> (needs internet)</div>`:''}</details>`;
-    const rate=`<div class="rate"><div class="ask">How confident are you remembering and using this?</div><div class="row">${RATES.map(([r,l])=>`<button class="rb" data-r="${r}" style="background:var(--c${r})">${r}<small>${l}</small></button>`).join('')}</div></div>`;
+    const more=`<details${prove?' open':''}><summary>Proof idea, example &amp; where it is used</summary><div class="lbl">DETAILS &amp; PROOF IDEA</div>${x.det}<div class="lbl">EXAMPLE</div>${x.ex}<div class="lbl">IN RL THEORY</div>${x.use}${x.link?`<div class="lbl">FURTHER READING</div><div class="more"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.ll)}</a> (needs internet)</div>`:''}</details>`;
+    const rate=`<div class="rate"><div class="ask">${prove?'How close was your proof to the proof idea?':'How confident are you remembering and using this?'}</div><div class="row">${RATES.map(([r,l])=>`<button class="rb" data-r="${r}" style="background:var(--c${r})">${r}<small>${l}</small><small class="iv">${fmtIv(nextIv(P[x.id],r))}</small></button>`).join('')}</div></div>`;
     el.innerHTML=meta+`<div class="back"><h3>${x.name}</h3>${meter}<div class="lbl">IN PLAIN WORDS</div>${x.lay}<div class="lbl">STATEMENT</div><div class="stmt">${x.st}</div>${ver}${rel}${more}</div>${rate}${x.qz?`<div class="qline"><button class="tq" data-q="${x.id}">Test my understanding (${x.qz.length} questions)</button></div>`:''}`;
   }
   el.classList.remove('out-l','out-r','in');
@@ -369,8 +411,10 @@ function render(anim){
 function rate(r){
   const id=queue[pos];if(!id)return;
   const o=P[id],v=MAP[r];
-  P[id]={c:o?Math.round(.5*o.c+.5*v):v,n:(o?o.n:0)+1,t:Date.now(),r};
-  save();advance(1);
+  const iv=nextIv(o,r);P[id]={c:o?Math.round(.5*o.c+.5*v):v,n:(o?o.n:0)+1,t:Date.now(),r,iv};
+  if(o?o.f:!o)P[id].f=o?o.f:Date.now(); // first seen (counts towards the new cards a day)
+  if(order==='due'&&r===1&&!queue.slice(pos+1).includes(id))queue.splice(Math.min(queue.length,pos+5),0,id); // blank: again in a few cards
+  pop('Next review in '+fmtIv(iv));save();advance(1);
 }
 function advance(d){
   const el=$('card');
@@ -440,8 +484,12 @@ $('secChips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;cons
 $('tierChips').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=+b.dataset.t;filt.tiers.has(t)?filt.tiers.delete(t):filt.tiers.add(t);if(!filt.tiers.size)filt.tiers.add(t);chips()};
 $('applyF').onclick=()=>{$('filt').hidden=true;buildQueue()};
 $('shufBtn').onclick=()=>buildQueue();
-$('ordBtn').onclick=()=>{ordered=!ordered;try{localStorage.setItem('rlcards-order',ordered?'deck':'shuffle')}catch(e){}
-  const cur=pos<queue.length?queue[pos]:null;buildQueue(ordered?cur:null)}; // deck order continues from the card on screen
+function setOrder(o){order=o;ordered=o==='deck';try{localStorage.setItem('rlcards-order',o)}catch(e){}
+  const cur=pos<queue.length?queue[pos]:null;buildQueue(ordered?cur:null)} // deck order continues from the card on screen
+$('modeBtn').onclick=()=>{prove=!prove;try{localStorage.setItem('rlipad-mode',prove?'prove':'recall')}catch(e){}
+  if(prove&&window.inkOpen)inkOpen(); // proving: open the writing space on this card's page
+  updFiltLabel();back=false;render('in')};
+$('ordBtn').onclick=()=>setOrder({due:'deck',deck:'weak',weak:'due'}[order]);
 
 /* tabs */
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -457,7 +505,7 @@ function deck(){
   $('legend').innerHTML=legend()+'<span>Tap a card to study it now</span>';
   $('deckList').innerHTML=D.sections.map(s=>{const cs=D.cards.filter(c=>c.sec===s.key);const rated=cs.filter(c=>conf(c.id)!=null);
     const avg=rated.length?Math.round(rated.reduce((a,c)=>a+conf(c.id),0)/cs.length):0;
-    return `<div class="dsec" style="--c:${s.color}"><h3><b>${esc(s.title)}</b><span>${rated.length}/${cs.length} rated · ${avg}%</span></h3><div class="grid">${cs.map(c=>`<button class="tile" style="--cc:${cColor(conf(c.id))}" data-id="${c.id}"><em>${c.n} · ${cName(conf(c.id))}${conf(c.id)!=null?' '+conf(c.id)+'%':''}${qconf(c.id)!=null?' · quiz '+qconf(c.id)+'%':''}</em>${esc(c.plain)}</button>`).join('')}</div></div>`}).join('');
+    return `<div class="dsec" style="--c:${s.color}"><h3><b>${esc(s.title)}</b><span>${rated.length}/${cs.length} rated · ${avg}%</span></h3><div class="grid">${cs.map(c=>`<button class="tile" style="--cc:${cColor(conf(c.id))}" data-id="${c.id}"><em>${c.n} · ${cName(conf(c.id))}${conf(c.id)!=null?' '+conf(c.id)+'%':''}${qconf(c.id)!=null?' · quiz '+qconf(c.id)+'%':''}${isDue(c.id)?' · due':''}${window.inkHas&&inkHas(c.id)?' · ✎':''}</em>${esc(c.plain)}</button>`).join('')}</div></div>`}).join('');
 }
 function openCard(id,showBack){
   trail=[];saveTrail(); // opened from the deck or the quiz: a new starting point (goTrail restores its own trail)
@@ -543,6 +591,11 @@ function prog(){
   const n=D.cards.length,rated=D.cards.filter(c=>conf(c.id)!=null),avg=Math.round(D.cards.reduce((a,c)=>a+(conf(c.id)??0),0)/n);
   const reviews=Object.values(P).reduce((a,p)=>a+(p.n||0),0);
   $('stats').innerHTML=`<div class="stat"><b>${avg}%</b><span>overall confidence</span></div><div class="stat"><b>${rated.length}</b><span>of ${n} rated</span></div><div class="stat"><b>${reviews}</b><span>reviews</span></div>`;
+  const sod=new Date().setHours(0,0,0,0),days=[0,0,0,0,0,0,0];
+  for(const c of D.cards)if(P[c.id]){const k=Math.max(0,Math.floor((dueAt(c.id)-sod)/DAY));if(k<7)days[k]++}
+  const mx=Math.max(1,...days),wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  $('sched').innerHTML=days.map((k,i)=>`<div><span>${k}</span><i style="height:${70*k/mx}%"></i><span>${i?wd[new Date(sod+i*DAY+DAY/2).getDay()]:'Today'}</span></div>`).join('');
+  $('schedTxt').textContent=`Due now: ${D.cards.filter(c=>isDue(c.id)).length}. New cards: ${NEWDAY} a day (${Math.min(newToday(),NEWDAY)} started today), ${D.cards.filter(c=>!P[c.id]).length} not seen yet.`;
   const cnt=[0,0,0,0,0,0];D.cards.forEach(c=>cnt[cLevel(conf(c.id))]++);
   $('hist').innerHTML=cnt.map((k,i)=>k?`<i title="${k}" style="width:${100*k/n}%;background:var(--c${i})"></i>`:'').join('');
   $('legend2').innerHTML=['New','Blank','Shaky','Okay','Good','Mastered'].map((l,i)=>`<span><i style="background:var(--c${i})"></i>${l} ${cnt[i]}</span>`).join('');
@@ -690,10 +743,33 @@ syncUI();
   function bb(s){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;const p=s.p;
     for(let i=0;i<p.length;i+=2){if(p[i]<a)a=p[i];if(p[i]>c)c=p[i];if(p[i+1]<b)b=p[i+1];if(p[i+1]>d)d=p[i+1]}s.b=[a,b,c,d];return s}
   const mk=(c,w,p)=>bb({id:nid++,c,w,p});
-  try{const o=JSON.parse(localStorage.getItem(IK)||'null');if(o){S=(o.s||[]).filter(s=>s.p&&s.p.length>=2).map(s=>mk(s.c,s.w,s.p));if(o.v&&o.v.s>0)view=o.v}}catch(e){}
+  /* pages: 'Scratch' (key rlink-v1) or one page per card (rlink-c-<id>), which follows the card on screen.
+     Points are stored as tenths, delta-encoded (q), to keep pages small; older pages used plain floats (p). */
+  const CK='rlink-c-',hist=new Map();let page=IK,cardId=null,pageMode=null;
+  try{pageMode=localStorage.getItem('rlink-page')}catch(e){}
+  if(pageMode!=='card'&&pageMode!=='scratch'){let has=false;try{has=!!localStorage.getItem(IK)}catch(e){}pageMode=has?'scratch':'card'}
+  const enc=p=>{const q=[];let px=0,py=0;for(let i=0;i<p.length;i+=2){const x=Math.round(p[i]*10),y=Math.round(p[i+1]*10);q.push(x-px,y-py);px=x;py=y}return q};
+  const dec=q=>{const p=[];let x=0,y=0;for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1];p.push(x/10,y/10)}return p};
   let st=null;
-  function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(IK,JSON.stringify({s:S.map(s=>({c:s.c,w:s.w,p:s.p})),v:view}))}
-    catch(e){note('The writing space is full on this device. Clear some of it.')}},300)}
+  function write(){st=null;try{if(S.length)localStorage.setItem(page,JSON.stringify({s:S.map(s=>({c:s.c,w:+s.w.toFixed(3),q:enc(s.p)})),v:view}));else localStorage.removeItem(page)}
+    catch(e){note('The writing space is full on this device. Clear some pages.')}}
+  function save(){clearTimeout(st);st=setTimeout(write,300)}
+  function loadPage(k){if(st){clearTimeout(st);write()}
+    if(cur||erased||drag||lasso)end(false);
+    const old=hist.get(page);if(old){old.S=S;old.v=view} // pages visited this session stay in memory, so undo keeps working
+    page=k;sel.clear();const h=hist.get(k);
+    if(h){S=h.S;view=h.v}else{S=[];view={x:0,y:0,s:1};
+      try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){S=(o.s||[]).map(s=>mk(s.c,s.w,s.q?dec(s.q):s.p)).filter(s=>s.p.length>=2);if(o.v&&o.v.s>0)view=o.v}}catch(e){}
+      hist.set(k,{U:[],R:[],S,v:view})}
+    ({U,R}=hist.get(k));pgUI();btns();draw()}
+  const want=()=>pageMode==='card'&&cardId?CK+cardId:IK;
+  function pgUI(){const c=cardId&&window.__card?__card(cardId):null;
+    $('ikPgC').textContent=c?'This card: '+c.n+' '+c.plain:'This card (none on screen)';$('ikPgC').title=$('ikPgC').textContent;
+    $('ikPgC').setAttribute('aria-pressed',pageMode==='card');$('ikPgS').setAttribute('aria-pressed',pageMode==='scratch');
+    hint.textContent=pageMode==='card'&&cardId?'This page belongs to the card on the left and comes back with it. Pencil writes; once it is used, one finger scrolls. Two fingers scroll and zoom.':'Write with Apple Pencil or a finger. Once the Pencil is used, one finger scrolls. Two fingers scroll and zoom.'}
+  function setPage(m){pageMode=m;try{localStorage.setItem('rlink-page',m)}catch(e){}if(want()!==page)loadPage(want());else pgUI()}
+  window.inkFollow=id=>{if(id===cardId)return;cardId=id;if(want()!==page)loadPage(want());else pgUI()};
+  window.inkHas=id=>{try{return localStorage.getItem(CK+id)!=null}catch(e){return false}};
   let nt=null;function note(t){const el=document.querySelector('.toast');if(!el)return;el.textContent=t;el.classList.add('on');clearTimeout(nt);nt=setTimeout(()=>el.classList.remove('on'),1800)}
   const isOpen=()=>document.body.classList.contains('ink')&&wide.matches;
   function colors(){for(const d of document.querySelectorAll('.ikc'))C[d.dataset.c]=getComputedStyle(d).backgroundColor;
@@ -725,7 +801,7 @@ syncUI();
     for(const d of document.querySelectorAll('.ikc'))d.setAttribute('aria-pressed',tool==='pen'&&d.dataset.c===col)}
   function setTool(t){tool=t;if(t!=='select')sel.clear();btns();draw()}
   /* undo / redo: {t:'add'|'del', s:[strokes]} or {t:'move', ids, dx, dy} */
-  function did(a){U.push(a);if(U.length>300)U.shift();R=[];btns();save()}
+  function did(a){U.push(a);if(U.length>300)U.shift();R.length=0;btns();save()}
   function shift(ids,dx,dy){const k=new Set(ids);for(const s of S)if(k.has(s.id)){for(let i=0;i<s.p.length;i+=2){s.p[i]+=dx;s.p[i+1]+=dy}bb(s)}}
   function apply(a,back){
     const add=(a.t==='add')!==back;
@@ -822,6 +898,8 @@ syncUI();
   $('ikFit').onclick=showAll;$('ikClear').onclick=clearAll;
   function setOpen(o){document.body.classList.toggle('ink',o);$('inkBtn').setAttribute('aria-pressed',o);
     try{localStorage.setItem('rlink-open',o?'1':'0')}catch(e){}if(isOpen()){colors();fit()}}
+  $('ikPgC').onclick=()=>setPage('card');$('ikPgS').onclick=()=>setPage('scratch');
+  window.inkOpen=()=>{if(!wide.matches)return;if(pageMode!=='card')setPage('card');if(!document.body.classList.contains('ink'))setOpen(true)};
   $('inkBtn').onclick=()=>setOpen(!document.body.classList.contains('ink'));$('ikClose').onclick=()=>setOpen(false);
   const refit=()=>{if(isOpen()){colors();fit()}};
   if(window.ResizeObserver)new ResizeObserver(refit).observe(box);else addEventListener('resize',refit);
@@ -834,8 +912,8 @@ syncUI();
     else if(m&&k==='c'&&sel.size&&!String(getSelection()).trim())copy();else if(m&&k==='v')paste();
     else if((k==='backspace'||k==='delete')&&sel.size)delSel();else done=false;
     if(done){e.preventDefault();e.stopPropagation()}},true);
-  window.__ink={get strokes(){return S},get sel(){return sel},get view(){return view}};
-  btns();let o0=false;try{o0=localStorage.getItem('rlink-open')==='1'}catch(e){}setOpen(o0);paint();
+  window.__ink={get strokes(){return S},get sel(){return sel},get view(){return view},get page(){return page}};
+  loadPage(want());btns();let o0=false;try{o0=localStorage.getItem('rlink-open')==='1'}catch(e){}setOpen(o0);paint();
 }
 
 /* boot */

@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RL Toolkit iPad</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RL iPad">
+<meta name="theme-color" content="#161a3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE everyday study app
+   IDEA a colour-coded deck of index cards; each section has its own ink, confidence runs red to green
+   PICTURE the card itself, large, flipping; a confidence heat-grid of the whole deck on the Deck tab
+   COLOUR deep navy chrome #161a3a, white cards, section colours, five-step confidence scale
+   TYPE system UI (San Francisco on Apple devices, works offline), math in MathJax SVG
+   LAYOUT phone: top bar, card, rating row, bottom tab bar; Mac: same column centred, max 760px */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f7,#0c0e1c);--chrome:#161a3a;--ink:light-dark(#151826,#e8eaf4);--mute:light-dark(#5d6275,#a2a7bb);--card:light-dark(#ffffff,#181c30);--line:light-dark(#dde0ea,#2a2f48);--soft:light-dark(#f4f5fa,#1f2338);--sec:#283593;--c0:#9aa0b4;--c1:#e53935;--c2:#fb8c00;--c3:#f4c20d;--c4:#7cb342;--c5:#1e9e57}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* --secink: the section colour made readable as text (>= 4.5:1 on cards and statement boxes in both themes) */
+:root,.card{--secink:color-mix(in srgb,var(--sec) 88%,#000)}
+:root[data-theme=dark],:root[data-theme=dark] .card{--secink:color-mix(in srgb,var(--sec) 40%,#fff)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]),:root:not([data-theme=light]) .card{--secink:color-mix(in srgb,var(--sec) 40%,#fff)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--chrome);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.topin{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.tl{display:flex;align-items:center;gap:10px;flex:none}
+.thm{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.thm:active{transform:scale(.92)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:20;background:var(--chrome);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.top .q{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums;text-align:right}
+.qbar{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:8px;max-width:760px;margin-inline:auto;overflow:hidden}
+.qbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c3),var(--c5));width:0;transition:width .3s}
+main{max-width:760px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-right,0px))}
+.view[hidden]{display:none}
+/* study */
+.tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:38px}
+.pill.on{background:var(--chrome);color:#fff;border-color:var(--chrome)}
+.stage{position:relative;touch-action:pan-y}
+.card{background:var(--card);border-radius:18px;border-top:8px solid var(--sec);box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 24px -12px rgba(20,24,60,.35);padding:16px 18px 18px;min-height:min(62vh,520px);display:flex;flex-direction:column;cursor:pointer;transition:transform .25s ease,opacity .25s ease;will-change:transform}
+.card.out-l{transform:translateX(-110%) rotate(-6deg);opacity:0}
+.card.out-r{transform:translateX(110%) rotate(6deg);opacity:0}
+.card.in{animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card.in{animation:none}}
+.meta{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--sec) 14%,transparent);color:var(--secink);font-weight:700;border-radius:99px;padding:4px 10px;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tier{color:var(--mute);white-space:nowrap}
+.front{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 0}
+.front h2{margin:0;font-size:clamp(26px,7vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.front .fld{color:var(--mute);font-size:16px}
+.conf{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.meter{flex:1;max-width:220px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px}
+.tap{color:var(--mute);font-size:14px;text-align:center}
+.back{padding-top:8px}
+.back h3{margin:6px 0 2px;font-size:21px;line-height:1.2;font-weight:800}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--secink);margin:14px 0 4px}
+.back p{margin:0 0 6px}
+.stmt{background:color-mix(in srgb,var(--sec) 8%,var(--card));border-left:4px solid var(--sec);border-radius:0 10px 10px 0;padding:8px 12px;overflow-x:auto}
+.back ul{margin:4px 0;padding-left:20px}.back li{margin:6px 0}
+.xr,.rel button{color:var(--secink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.rel{display:flex;flex-wrap:wrap;gap:6px}
+.rel button{all:unset;cursor:pointer;font-size:14px;border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--ink)}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;color:var(--secink);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";}
+details[open] summary::before{content:"▾ "}
+.more a{color:var(--secink)}
+.rate{margin-top:14px}
+.rate .ask{font-size:14px;font-weight:700;margin-bottom:8px;text-align:center}
+.rate .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rb{border:0;border-radius:12px;min-height:56px;padding:6px 2px;color:#fff;font-weight:800;font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.rb small{font-size:11px;font-weight:600;opacity:.95}
+.rb:active{transform:scale(.95)}
+.rb[data-r="3"]{color:#2b2200}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+.nbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer}
+.hint{font-size:12px;color:var(--mute);text-align:center}
+.mathwait{font-size:12px;color:var(--mute);text-align:center;margin-top:6px}
+mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+mjx-container,.stmt{scrollbar-width:thin;scrollbar-color:var(--line) transparent} /* wide formulas scroll; keep the bar quiet in dark mode */
+mjx-container[display=true]{margin:.5em 0!important}
+/* sheet */
+.sheet{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.sheet h4{margin:0 0 8px;font-size:14px}
+.secchips{display:flex;flex-wrap:wrap;gap:6px}
+.sc{border:2px solid var(--c);background:transparent;border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.sc.on{background:var(--c);color:#fff}
+.go{margin-top:12px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--chrome);color:#fff;font-weight:800;cursor:pointer}
+/* deck */
+.dsec{margin-bottom:18px}
+.dsec h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;font-size:16px;margin:0 0 8px}
+.dsec h3 span{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+.dsec h3 b{border-left:5px solid var(--c);padding-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tile{all:unset;cursor:pointer;background:var(--card);border-radius:10px;padding:8px 10px;border-left:6px solid var(--cc);font-size:13px;line-height:1.25;display:flex;flex-direction:column;gap:3px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tile em{font-style:normal;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+/* progress */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.hist{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:6px 0 14px}
+.hist i{display:block;height:100%}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.srow .bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.srow .bar i{display:block;height:100%}
+.srow span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+textarea{width:100%;min-height:90px;font:13px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--soft);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.msg{font-size:13px;color:var(--mute);margin-top:6px;min-height:1em}
+/* quiz */
+.qcard{cursor:default;min-height:0}
+.qstem{font-size:17px;line-height:1.45;margin:12px 0 6px}
+.qstem p{margin:0 0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin:7px 0;cursor:pointer;min-height:50px;font-size:15px;line-height:1.4}
+.opt>b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px}
+.opt>span{flex:1;padding-top:2px}
+.opt:disabled{cursor:default;color:inherit}
+.opt.ok{border-color:#2e7d32;background:color-mix(in srgb,#2e7d32 12%,var(--card))}.opt.ok>b{background:#2e7d32;color:#fff}
+.opt.bad{border-color:#c62828;background:color-mix(in srgb,#c62828 12%,var(--card))}.opt.bad>b{background:#c62828;color:#fff}
+.opt.dim{opacity:.55}
+.verdict{font-weight:800;font-size:17px;margin:12px 0 2px}.verdict.ok{color:#2e7d32}.verdict.bad{color:#c62828}
+:root[data-theme=dark] .verdict.ok{color:#66bb6a}:root[data-theme=dark] .verdict.bad{color:#ef5350}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .verdict.ok{color:#66bb6a}:root:not([data-theme=light]) .verdict.bad{color:#ef5350}}
+.qabout{font-size:13px;color:var(--mute);margin-top:8px}
+.qnav{display:flex;gap:8px;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+.qnav .go{width:auto;flex:1;margin:0;padding:0 18px}
+.qline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:14px;color:var(--mute);margin-top:10px}
+.tq{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:6px 12px;font-weight:700;cursor:pointer;color:var(--ink)}
+.missed{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.missed button{all:unset;cursor:pointer;border-left:5px solid var(--cc);background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14px}
+.tok{width:100%;margin-top:8px;font:14px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);color:var(--ink)}
+.sheet a{color:var(--secink)}
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:9px;vertical-align:middle;background:#43a047}
+.sdot[data-s=wait]{background:#fbc02d}.sdot[data-s=err]{background:#e53935}.sdot[data-s=busy]{background:#90a4ff}
+/* writing panel: only in landscape on a wide screen (iPad, Mac) */
+.inkb,.inkp{display:none}
+@media (orientation:landscape) and (min-width:900px){
+  .inkb{display:grid}
+  body.ink{--inkw:clamp(360px,46vw,760px);padding-right:var(--inkw)}
+  body.ink .tabs{right:var(--inkw)}
+  body.ink .inkp{display:flex}
+}
+.inkb[aria-pressed=true]{background:rgba(255,255,255,.28)}
+.inkp{position:fixed;top:0;right:0;bottom:0;width:var(--inkw);z-index:7;flex-direction:column;background:var(--chrome);border-left:1px solid var(--line);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}
+.inkbar{display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:6px 8px;color:#fff}
+.ib{width:37px;height:40px;border:0;border-radius:10px;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.ib[aria-pressed=true]{background:rgba(255,255,255,.22)}
+.ib:disabled{opacity:.35;cursor:default}
+.ib:active:not(:disabled){transform:scale(.92)}
+.ikc{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.6);padding:0;margin:0 4px;cursor:pointer;flex:none}
+.ikc[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+.ikc[data-c=k]{background:light-dark(#151826,#e8eaf4)}
+.ikc[data-c=b]{background:light-dark(#1e5fd0,#86b4ff)}
+.ikc[data-c=r]{background:light-dark(#d32f2f,#ff8a80)}
+.isep{width:1px;height:24px;background:rgba(255,255,255,.25);margin:0 3px;flex:none}
+.isp{flex:1}
+@media(max-width:1100px){.ib{width:32px}.ikc{margin:0 2px}.isep{margin:0 1px}} /* 1024-wide iPads: keep the toolbar on one row */
+.ibox{position:relative;flex:1;overflow:hidden;background:var(--card);color:var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+.ibox canvas{position:absolute;left:0;top:0;display:block;touch-action:none}
+.ihint{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--chrome);display:flex;justify-content:center;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabs button{flex:1;max-width:180px;border:0;background:transparent;color:rgba(255,255,255,.6);font-size:12px;font-weight:700;padding:6px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button b{font-size:20px;line-height:1}
+.tabs button[aria-selected=true]{color:#fff}
+</style>
+<script>/* apply the saved theme before first paint */try{const t=localStorage.getItem('rlcards-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div class="topin"><div class="tl"><h1>RL Toolkit<i class="sdot" id="sdot" hidden></i></h1><button class="thm" id="thmBtn" type="button"></button><button class="thm inkb" id="inkBtn" type="button" aria-pressed="false" title="Writing space" aria-label="Writing space"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h8"/><path d="M5 17l1-4L16 3l3 3L9 16z"/></svg></button></div><div class="q" id="qinfo"></div></div>
+  <div class="qbar"><i id="qbar"></i></div>
+</header>
+
+<main>
+  <section class="view" id="v-study">
+    <div class="tools">
+      <button class="pill" id="filtBtn">Filter: All</button>
+      <button class="pill" id="shufBtn">↻ New shuffle</button>
+      <button class="pill" id="ordBtn">Order: weakest first</button>
+    </div>
+    <div class="sheet" id="filt" hidden>
+      <h4>Sections</h4><div class="secchips" id="secChips"></div>
+      <h4 style="margin-top:12px">Tiers</h4><div class="secchips" id="tierChips"></div>
+      <button class="go" id="applyF">Shuffle these cards, least confident first</button>
+    </div>
+    <div class="stage" id="stage"><div class="card" id="card"></div></div>
+    <div class="nav"><button class="nbtn" id="prev">← Back</button><span class="hint">Tap to flip · swipe to skip</span><button class="nbtn" id="next">Skip →</button></div>
+    <div class="mathwait" id="mathwait"></div>
+  </section>
+
+  <section class="view" id="v-quiz" hidden>
+    <div class="card qcard" id="qcard"></div>
+  </section>
+
+  <section class="view" id="v-deck" hidden>
+    <div class="legend" id="legend"></div>
+    <div id="deckList"></div>
+  </section>
+
+  <section class="view" id="v-prog" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="sheet"><h4>Confidence across the deck</h4><div class="hist" id="hist"></div><div class="legend" id="legend2"></div></div>
+    <div class="sheet"><h4>By section (average confidence)</h4><div id="secStats"></div></div>
+    <div class="sheet"><h4>Quiz: understanding (separate from recall confidence)</h4><div class="stats" id="qstats" style="margin-bottom:6px"></div><div id="qsecStats"></div></div>
+    <div class="sheet">
+      <h4>Sync across devices</h4>
+      <div id="syncOff">
+        <div class="hint" style="text-align:left">Keep progress the same on your iPhone and Mac through a private GitHub gist. Create a GitHub token that has only the <b>gist</b> permission (<a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=RL%20Toolkit%20sync" target="_blank" rel="noopener">create one here</a>), then paste the same token on each device. Progress already on a device is merged in, not lost.</div>
+        <input class="tok" id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste token (ghp_…)">
+        <div class="btns"><button class="nbtn" id="connBtn">Connect</button></div>
+      </div>
+      <div id="syncOn" hidden>
+        <div class="hint" style="text-align:left" id="syncStat"></div>
+        <div class="btns"><button class="nbtn" id="syncBtn">Sync now</button><button class="nbtn" id="unsyncBtn">Disconnect this device</button></div>
+      </div>
+      <div class="msg" id="syncMsg"></div>
+    </div>
+    <div class="sheet">
+      <h4>Back up or move your progress</h4>
+      <div class="hint" style="text-align:left">Progress is saved on this device (and synced, if connected above). Export a file here for a backup or to copy progress by hand.</div>
+      <div class="btns"><button class="nbtn" id="expBtn">Export file</button><button class="nbtn" id="copyBtn">Copy as text</button><label class="nbtn" style="display:inline-flex;align-items:center">Import file<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label></div>
+      <textarea id="impText" placeholder="…or paste exported progress here"></textarea>
+      <div class="btns"><button class="nbtn" id="impBtn">Import pasted text</button><button class="nbtn" id="resetBtn">Reset all progress</button></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+</main>
+
+<aside class="inkp" id="inkP" aria-label="Writing space">
+  <div class="inkbar">
+    <button class="ib" id="ikPen" type="button" title="Pen" aria-label="Pen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+    <button class="ikc" type="button" data-c="k" title="Ink" aria-label="Ink colour"></button><button class="ikc" type="button" data-c="b" title="Blue" aria-label="Blue"></button><button class="ikc" type="button" data-c="r" title="Red" aria-label="Red"></button>
+    <button class="ib" id="ikEra" type="button" title="Eraser: touch a stroke to remove it" aria-label="Eraser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 20h11"/><path d="M4.5 15.5l9-9 5 5-8.5 8.5H8.5z"/><path d="M9 11l5 5"/></svg></button>
+    <button class="ib" id="ikSel" type="button" title="Select: draw a loop around writing, then drag, copy or delete it" aria-label="Select"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="10" rx="8.5" ry="6" stroke-dasharray="3 3.2"/><path d="M7.5 15c-1.5 2.5 0 5 3 5"/></svg></button>
+    <i class="isep"></i>
+    <button class="ib" id="ikUndo" type="button" title="Undo" aria-label="Undo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="ib" id="ikRedo" type="button" title="Redo" aria-label="Redo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <i class="isep"></i>
+    <button class="ib" id="ikCopy" type="button" title="Copy the selection" aria-label="Copy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg></button>
+    <button class="ib" id="ikPaste" type="button" title="Paste" aria-label="Paste"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4" stroke-linecap="round"/></svg></button>
+    <i class="isp"></i>
+    <button class="ib" id="ikFit" type="button" title="Show all writing" aria-label="Show all writing"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ib" id="ikClear" type="button" title="Clear everything (undo brings it back)" aria-label="Clear everything"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    <button class="ib" id="ikClose" type="button" title="Close the writing space" aria-label="Close the writing space"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="ibox" id="ikBox"><canvas id="ikCv"></canvas><div class="ihint" id="ikHint">Write with Apple Pencil or a finger. Once the Pencil is used, one finger scrolls. Two fingers scroll and zoom.</div></div>
+</aside>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="study" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="15" height="13" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>Study</button>
+  <button role="tab" data-v="quiz" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1-1.3 1.9v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>Quiz</button>
+  <button role="tab" data-v="deck" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Deck</button>
+  <button role="tab" data-v="prog" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
+</nav>
+
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},startup:{typeset:false}};
+</script>
+<script>
+{
+const MJ='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js';
+const KEY='rlcards-progress-v1',RATES=[[1,'Blank'],[2,'Shaky'],[3,'Okay'],[4,'Good'],[5,'Mastered']];
+const MAP={1:0,2:25,3:50,4:75,5:100};
+let ordered=false;try{ordered=localStorage.getItem('rlcards-order')==='deck'}catch(e){}
+let D,P={},queue=[],pos=0,back=false,filt={secs:new Set(),tiers:new Set([1,2,3,4])},mathReady=false,hist=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(){try{P=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){P={}}}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+function save(){store();if(window.syncLater)syncLater()} // every local change also queues a sync
+const conf=id=>P[id]?P[id].c:null;
+/* quiz confidence: separate per-card score from multiple-choice answers, {c,n,k,t,h:{qid:[ok,t]}} */
+const QKEY='rlcards-quiz-v1';let Qz={},QZ=null,qlen=10;
+function loadQ(){try{Qz=JSON.parse(localStorage.getItem(QKEY)||'{}')||{}}catch(e){Qz={}}}
+function storeQ(){try{localStorage.setItem(QKEY,JSON.stringify(Qz))}catch(e){}}
+function saveQ(){storeQ();if(window.syncLater)syncLater()}
+const qconf=id=>Qz[id]?Qz[id].c:null;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cLevel=c=>c==null?0:c<20?1:c<40?2:c<60?3:c<80?4:5;
+const cColor=c=>`var(--c${cLevel(c)})`;
+const cName=c=>c==null?'New':['New','Blank','Shaky','Okay','Good','Mastered'][cLevel(c)];
+const secOf=k=>D.sections.find(s=>s.key===k);
+const byId=id=>D.cards.find(c=>c.id===id);
+const stars=t=>'★'.repeat(5-t);
+
+function buildQueue(startId){
+  const pool=D.cards.filter(c=>(!filt.secs.size||filt.secs.has(c.sec))&&filt.tiers.has(c.tier));
+  // least confident first; random jitter shuffles cards of similar confidence
+  queue=ordered?pool.map(c=>c.id) // deck order: sections in book order, as on the Deck tab
+    :pool.map(c=>({c,k:(conf(c.id)??-20)+Math.random()*15})).sort((a,b)=>a.k-b.k).map(x=>x.c.id);
+  pos=Math.max(0,startId?queue.indexOf(startId):0);back=false;hist=[];
+  try{sessionStorage.setItem('rlq',JSON.stringify({queue,pos}))}catch(e){}
+  updFiltLabel();render('in');
+}
+function updFiltLabel(){
+  const s=filt.secs.size?`${filt.secs.size} section${filt.secs.size>1?'s':''}`:'All';
+  const t=filt.tiers.size===4?'':' · '+[...filt.tiers].sort().map(x=>D.tiers[x]).join(', ');
+  $('filtBtn').textContent='Filter: '+s+t;
+  $('ordBtn').textContent=ordered?'Order: deck order':'Order: weakest first';$('ordBtn').classList.toggle('on',ordered);
+  $('shufBtn').textContent=ordered?'↺ Back to start':'↻ New shuffle';
+  $('applyF').textContent=ordered?'Show these cards in deck order':'Shuffle these cards, least confident first';
+}
+function header(){
+  const done=Math.min(pos,queue.length);
+  $('qinfo').innerHTML=queue.length?`Card ${Math.min(pos+1,queue.length)} of ${queue.length}<br>${ordered?'in deck order':'least confident first'}`:'No cards';
+  $('qbar').style.width=(queue.length?100*done/queue.length:0)+'%';
+}
+function typeset(el){if(mathReady){MathJax.typesetClear([el]);MathJax.typesetPromise([el]).catch(()=>{})}}
+
+function render(anim){
+  header();
+  const el=$('card');
+  if(!queue.length){el.innerHTML='<div class="front"><h2>No cards</h2><div class="fld">Change the filter to add some.</div></div>';return}
+  if(pos>=queue.length){
+    el.style.setProperty('--sec','#1e9e57');
+    el.innerHTML=`<div class="front"><h2>Round complete</h2><div class="fld">You went through ${queue.length} cards. ${ordered?'Start again from the first card.':'Start a new shuffle: cards you rated lowest will come first.'}</div><button class="go" id="again">${ordered?'Start again':'New shuffle'}</button></div>`;
+    $('again').onclick=e=>{e.stopPropagation();buildQueue()};return;
+  }
+  const x=byId(queue[pos]),s=secOf(x.sec),c=conf(x.id);
+  el.style.setProperty('--sec',s.color);
+  const meta=`<div class="meta"><span class="chip">${esc(s.title)}</span><span class="tier">${x.n} · ${stars(x.tier)} ${D.tiers[x.tier]}</span></div>`;
+  const meter=`<div class="conf">Confidence <div class="meter"><i style="width:${c??0}%;background:${cColor(c)}"></i></div><b style="color:${cColor(c)}">${c==null?'New':c+'%'}</b></div>`+(x.qz?`<div class="conf">Quiz <div class="meter"><i style="width:${qconf(x.id)??0}%;background:${cColor(qconf(x.id))}"></i></div><b style="color:${cColor(qconf(x.id))}">${qconf(x.id)==null?'Not taken':qconf(x.id)+'%'}</b></div>`:'');
+  if(!back){
+    el.innerHTML=meta+`<div class="front"><h2>${x.name}</h2><div class="fld">${x.field}</div>${meter}</div><div class="tap">Recall the idea, the statement and its variants, then tap to check</div>`;
+  }else{
+    const ver=x.ver.length?`<div class="lbl">VERSIONS &amp; VARIANTS</div><ul>${x.ver.map(v=>`<li>${v}</li>`).join('')}</ul>`:'';
+    const rel=x.rel.length?`<div class="lbl">RELATED</div><div class="rel">${x.rel.map(r=>{const y=byId(r);return `<button data-id="${r}">${y.n} ${y.name}</button>`}).join('')}</div>`:'';
+    const more=`<details><summary>Proof idea, example &amp; where it is used</summary><div class="lbl">DETAILS &amp; PROOF IDEA</div>${x.det}<div class="lbl">EXAMPLE</div>${x.ex}<div class="lbl">IN RL THEORY</div>${x.use}${x.link?`<div class="lbl">FURTHER READING</div><div class="more"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.ll)}</a> (needs internet)</div>`:''}</details>`;
+    const rate=`<div class="rate"><div class="ask">How confident are you remembering and using this?</div><div class="row">${RATES.map(([r,l])=>`<button class="rb" data-r="${r}" style="background:var(--c${r})">${r}<small>${l}</small></button>`).join('')}</div></div>`;
+    el.innerHTML=meta+`<div class="back"><h3>${x.name}</h3>${meter}<div class="lbl">IN PLAIN WORDS</div>${x.lay}<div class="lbl">STATEMENT</div><div class="stmt">${x.st}</div>${ver}${rel}${more}</div>${rate}${x.qz?`<div class="qline"><button class="tq" data-q="${x.id}">Test my understanding (${x.qz.length} questions)</button></div>`:''}`;
+  }
+  el.classList.remove('out-l','out-r','in');
+  if(anim){void el.offsetWidth;el.classList.add('in')}
+  typeset(el);
+  try{sessionStorage.setItem('rlq',JSON.stringify({queue,pos}))}catch(e){}
+}
+function rate(r){
+  const id=queue[pos];if(!id)return;
+  const o=P[id],v=MAP[r];
+  P[id]={c:o?Math.round(.5*o.c+.5*v):v,n:(o?o.n:0)+1,t:Date.now(),r};
+  save();advance(1);
+}
+function advance(d){
+  const el=$('card');
+  if(d>0&&pos>=queue.length)return;
+  if(d<0&&pos===0)return;
+  el.classList.add(d>0?'out-l':'out-r');
+  setTimeout(()=>{pos+=d;back=false;render('in')},180);
+}
+function flip(){if(pos<queue.length){back=!back;render('in');if(!back)window.scrollTo({top:0})}}
+function jump(id){ // bring a related card to the front
+  const k=queue.indexOf(id);if(k>=0)queue.splice(k,1);
+  queue.splice(pos+1,0,id);advance(1);
+}
+
+/* swipe */
+{
+  let x0=null,y0=0,dx=0;const st=$('stage');
+  st.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,summary,details[open]'))return;x0=e.clientX;y0=e.clientY;dx=0});
+  st.addEventListener('pointermove',e=>{if(x0==null)return;dx=e.clientX-x0;if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(e.clientY-y0)){$('card').style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;$('card').style.transition='none'}});
+  const end=e=>{if(x0==null)return;const c=$('card');c.style.transition='';c.style.transform='';const moved=Math.abs(dx)>10;
+    if(dx<-70)advance(1);else if(dx>70)advance(-1);x0=null;if(moved){c.dataset.swiped='1';setTimeout(()=>delete c.dataset.swiped,50)}};
+  st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+}
+$('card').addEventListener('click',e=>{
+  if($('card').dataset.swiped)return;
+  const tq=e.target.closest('.tq');if(tq){startQuiz(0,tq.dataset.q);return}
+  const rb=e.target.closest('.rb');if(rb){rate(+rb.dataset.r);return}
+  const rl=e.target.closest('[data-id]');if(rl){e.preventDefault();jump(rl.dataset.id);return}
+  if(e.target.closest('a,details,button,mjx-container'))return;
+  if(window.getSelection&&String(window.getSelection()).length)return;
+  flip();
+});
+$('next').onclick=()=>advance(1);$('prev').onclick=()=>advance(-1);
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!$('v-quiz').hidden)return;if($('v-study').hidden)return;
+  if(e.key===' '){e.preventDefault();flip()}else if(e.key==='ArrowRight')advance(1);else if(e.key==='ArrowLeft')advance(-1);else if(back&&/^[1-5]$/.test(e.key))rate(+e.key)});
+
+/* filter sheet */
+function chips(){
+  $('secChips').innerHTML=D.sections.map(s=>`<button class="sc${filt.secs.has(s.key)?' on':''}" style="--c:${s.color}" data-k="${s.key}">${esc(s.title)}</button>`).join('');
+  $('tierChips').innerHTML=[1,2,3,4].map(t=>`<button class="sc${filt.tiers.has(t)?' on':''}" style="--c:#161a3a" data-t="${t}">${stars(t)} ${D.tiers[t]}</button>`).join('');
+}
+$('filtBtn').onclick=()=>{$('filt').hidden=!$('filt').hidden;chips()};
+$('secChips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;filt.secs.has(k)?filt.secs.delete(k):filt.secs.add(k);chips()};
+$('tierChips').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=+b.dataset.t;filt.tiers.has(t)?filt.tiers.delete(t):filt.tiers.add(t);if(!filt.tiers.size)filt.tiers.add(t);chips()};
+$('applyF').onclick=()=>{$('filt').hidden=true;buildQueue()};
+$('shufBtn').onclick=()=>buildQueue();
+$('ordBtn').onclick=()=>{ordered=!ordered;try{localStorage.setItem('rlcards-order',ordered?'deck':'shuffle')}catch(e){}
+  const cur=pos<queue.length?queue[pos]:null;buildQueue(ordered?cur:null)}; // deck order continues from the card on screen
+
+/* tabs */
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(t=>t.setAttribute('aria-selected',t===b));
+  ['study','quiz','deck','prog'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);
+  if(b.dataset.v==='deck')deck();if(b.dataset.v==='prog')prog();if(b.dataset.v==='quiz')qrender();if(b.dataset.v==='study')header();window.scrollTo({top:0})};
+function showTab(v){document.querySelector(`.tabs [data-v=${v}]`).click()}
+function showStudy(){document.querySelector('.tabs [data-v=study]').click()}
+
+/* deck */
+function legend(){return ['New','Blank','Shaky','Okay','Good','Mastered'].map((n,i)=>`<span><i style="background:var(--c${i})"></i>${n}</span>`).join('')}
+function deck(){
+  $('legend').innerHTML=legend()+'<span>Tap a card to study it now</span>';
+  $('deckList').innerHTML=D.sections.map(s=>{const cs=D.cards.filter(c=>c.sec===s.key);const rated=cs.filter(c=>conf(c.id)!=null);
+    const avg=rated.length?Math.round(rated.reduce((a,c)=>a+conf(c.id),0)/cs.length):0;
+    return `<div class="dsec" style="--c:${s.color}"><h3><b>${esc(s.title)}</b><span>${rated.length}/${cs.length} rated · ${avg}%</span></h3><div class="grid">${cs.map(c=>`<button class="tile" style="--cc:${cColor(conf(c.id))}" data-id="${c.id}"><em>${c.n} · ${cName(conf(c.id))}${conf(c.id)!=null?' '+conf(c.id)+'%':''}${qconf(c.id)!=null?' · quiz '+qconf(c.id)+'%':''}</em>${esc(c.plain)}</button>`).join('')}</div></div>`}).join('');
+}
+function openCard(id,showBack){
+  if(ordered){const c=byId(id);if((filt.secs.size&&!filt.secs.has(c.sec))||!filt.tiers.has(c.tier)){filt.secs.clear();filt.tiers=new Set([1,2,3,4])}
+    buildQueue(id);back=!!showBack;showStudy();render('in');return} // deck order: Next continues with the following card
+  const k=queue.indexOf(id);if(k>=0&&k<pos)pos--;if(k>=0)queue.splice(k,1);if(pos>queue.length)pos=queue.length;queue.splice(pos,0,id);back=!!showBack;showStudy();render('in')}
+$('deckList').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;openCard(b.dataset.id,false)};
+
+/* quiz */
+function pickQ(c){ // unseen first, then last answered wrong, then the one answered longest ago
+  const h=(Qz[c.id]||{}).h||{};
+  const rank=q=>{const r=h[q.id];return r==null?0:r[0]===0?1:2+(r[1]||0)/1e14};
+  const rs=c.qz.map((q,i)=>({i,k:rank(q)+Math.random()*1e-3}));rs.sort((a,b)=>a.k-b.k);return rs[0].i;
+}
+function quizPool(){return D.cards.filter(c=>c.qz&&c.qz.length&&(!filt.secs.size||filt.secs.has(c.sec))&&filt.tiers.has(c.tier))}
+function startQuiz(n,cardId){
+  let items;
+  if(cardId){const c=byId(cardId);items=shuffle(c.qz.map((q,i)=>({cid:c.id,qi:i})))}
+  else items=quizPool().map(c=>({c,k:(qconf(c.id)??-20)+Math.random()*15})).sort((a,b)=>a.k-b.k).slice(0,n).map(x=>({cid:x.c.id,qi:pickQ(x.c)}));
+  items.forEach(it=>it.ord=shuffle([0,1,2,3]));
+  QZ={items,pos:0,ans:null,right:0,missed:[],single:cardId||null};
+  showTab('quiz');
+}
+function qhead(){
+  const n=QZ&&QZ.items.length,i=QZ?Math.min(QZ.pos+1,n):0;
+  $('qinfo').innerHTML=QZ&&QZ.pos<n?`Question ${i} of ${n}<br>${QZ.right} correct so far`:'Quiz<br>test your understanding';
+  $('qbar').style.width=(QZ&&n?100*Math.min(QZ.pos+(QZ.ans!=null?1:0),n)/n:0)+'%';
+}
+function qrender(){
+  qhead();const el=$('qcard');el.style.setProperty('--sec','#161a3a');
+  if(!D){el.innerHTML='';return}
+  if(!QZ){
+    const pool=quizPool(),tot=D.cards.filter(c=>c.qz).length;
+    if(!tot){el.innerHTML='<div class="front"><h2>No questions yet</h2></div>';return}
+    const tested=D.cards.filter(c=>c.qz&&qconf(c.id)!=null).length;
+    el.innerHTML=`<div class="back"><h3>Test your understanding</h3><p>Multiple-choice questions on the results: when they apply, how to use them, and how they differ from their neighbours. Each card gets a <b>quiz score</b>, kept separate from the confidence you rate yourself. Cards with the lowest quiz score come first, and within a card you get questions you haven't seen or got wrong.</p>
+      <div class="lbl">HOW MANY QUESTIONS</div><div class="tools">${[5,10,20].map(k=>`<button class="pill${qlen===k?' on':''}" data-len="${k}">${k}</button>`).join('')}</div>
+      <div class="lbl">CARDS</div><p>${esc($('filtBtn').textContent.replace('Filter: ',''))} · ${pool.length} cards with questions · ${tested} of ${tot} quizzed so far <button class="tq" data-fil="1">Change filter</button></p>
+      <button class="go" data-start="1"${pool.length?'':' disabled'}>Start quiz</button></div>`;
+    return;
+  }
+  const n=QZ.items.length;
+  if(QZ.pos>=n){
+    const ms=QZ.missed.map(it=>byId(it.cid));
+    el.innerHTML=`<div class="back"><h3>${QZ.right} of ${n} correct</h3><p>${QZ.right===n?'All right. ':''}Quiz scores are updated; the Deck and Progress tabs show them.</p>
+      ${ms.length?`<div class="lbl">REVISIT</div><div class="missed">${[...new Set(ms)].map(c=>`<button data-open="${c.id}" style="--cc:${secOf(c.sec).color}">${c.n} · ${c.name}</button>`).join('')}</div>`:''}
+      <div class="qnav"><button class="nbtn" data-home="1">Done</button>${QZ.single?'':`<button class="go" data-again="1">Another ${n}</button>`}</div></div>`;
+    typeset(el);return;
+  }
+  const it=QZ.items[QZ.pos],c=byId(it.cid),q=c.qz[it.qi],s=secOf(c.sec),done=QZ.ans!=null,ok=done&&it.ord[QZ.ans]===0;
+  el.style.setProperty('--sec',s.color);
+  const opts=it.ord.map((oi,j)=>{const cls=!done?'':oi===0?' ok':j===QZ.ans?' bad':' dim';
+    const mark=done&&oi===0?'✓':done&&j===QZ.ans?'✗':'ABCD'[j];
+    return `<button class="opt${cls}" data-j="${j}"${done?' disabled':''}><b>${mark}</b><span>${q.a[oi]}</span></button>`}).join('');
+  el.innerHTML=`<div class="meta"><span class="chip">${esc(s.title)}</span><span class="tier">${c.n} · ${stars(c.tier)} ${D.tiers[c.tier]}</span></div>
+    <div class="qstem">${q.q}</div>${opts}
+    ${done?`<div class="verdict ${ok?'ok':'bad'}">${ok?'Correct':'Not quite'}</div><div class="back">${q.why}</div><div class="qabout">About: ${c.name} · quiz score now ${qconf(c.id)}%</div>
+      <div class="qnav"><button class="nbtn" data-open="${c.id}">Open card</button><button class="go" data-next="1">${QZ.pos+1<n?'Next →':'See results'}</button></div>`:''}
+    <div class="qline"><button class="tq" data-end="1">End quiz</button></div>`;
+  typeset(el);
+}
+function qanswer(j){
+  if(!QZ||QZ.ans!=null||QZ.pos>=QZ.items.length)return;
+  const it=QZ.items[QZ.pos],c=byId(it.cid),q=c.qz[it.qi],ok=it.ord[j]===0,o=Qz[c.id]||{},now=Date.now();
+  QZ.ans=j;if(ok)QZ.right++;else QZ.missed.push(it);
+  Qz[c.id]={c:Math.round(.6*(o.c??50)+.4*(ok?100:0)),n:(o.n||0)+1,k:(o.k||0)+(ok?1:0),t:now,h:{...(o.h||{}),[q.id]:[ok?1:0,now]}};
+  saveQ();qrender();
+}
+function qnext(){if(!QZ||QZ.ans==null)return;QZ.pos++;QZ.ans=null;qrender();window.scrollTo({top:0})}
+$('qcard').addEventListener('click',e=>{
+  const xr=e.target.closest('.xr[data-id]');if(xr){e.preventDefault();openCard(xr.dataset.id,true);return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.j!=null)qanswer(+d.j);else if(d.next)qnext();else if(d.len){qlen=+d.len;qrender()}
+  else if(d.start)startQuiz(qlen);else if(d.again)startQuiz(QZ.items.length);else if(d.home){QZ=null;qrender()}else if(d.end){if(QZ.pos===0&&QZ.ans==null){QZ=null;qrender()}else{QZ.items=QZ.items.slice(0,QZ.pos+(QZ.ans!=null?1:0));QZ.pos=QZ.items.length;QZ.ans=null;qrender()}}
+  else if(d.open)openCard(d.open,true);else if(d.fil){showStudy();$('filt').hidden=false;chips()}
+});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||$('v-quiz').hidden||!QZ)return;
+  const k=e.key.toLowerCase(),j='1234'.indexOf(k)>=0?'1234'.indexOf(k):'abcd'.indexOf(k);
+  if(QZ.ans==null&&j>=0)qanswer(j);else if(QZ.ans!=null&&(k==='enter'||k===' '||k==='arrowright')){e.preventDefault();qnext()}});
+
+/* progress */
+function prog(){
+  const n=D.cards.length,rated=D.cards.filter(c=>conf(c.id)!=null),avg=Math.round(D.cards.reduce((a,c)=>a+(conf(c.id)??0),0)/n);
+  const reviews=Object.values(P).reduce((a,p)=>a+(p.n||0),0);
+  $('stats').innerHTML=`<div class="stat"><b>${avg}%</b><span>overall confidence</span></div><div class="stat"><b>${rated.length}</b><span>of ${n} rated</span></div><div class="stat"><b>${reviews}</b><span>reviews</span></div>`;
+  const cnt=[0,0,0,0,0,0];D.cards.forEach(c=>cnt[cLevel(conf(c.id))]++);
+  $('hist').innerHTML=cnt.map((k,i)=>k?`<i title="${k}" style="width:${100*k/n}%;background:var(--c${i})"></i>`:'').join('');
+  $('legend2').innerHTML=['New','Blank','Shaky','Okay','Good','Mastered'].map((l,i)=>`<span><i style="background:var(--c${i})"></i>${l} ${cnt[i]}</span>`).join('');
+  $('secStats').innerHTML=D.sections.map(s=>{const cs=D.cards.filter(c=>c.sec===s.key);const a=Math.round(cs.reduce((t,c)=>t+(conf(c.id)??0),0)/cs.length);
+    return `<div class="srow"><span>${esc(s.title)}</span><div class="bar"><i style="width:${a}%;background:${s.color}"></i></div><span>${a}%</span></div>`}).join('');
+  const qc=D.cards.filter(c=>c.qz),qd=qc.filter(c=>qconf(c.id)!=null),qa=qc.length?Math.round(qc.reduce((t,c)=>t+(qconf(c.id)??0),0)/qc.length):0;
+  const ans=Object.values(Qz).reduce((t,o)=>t+(o.n||0),0),cor=Object.values(Qz).reduce((t,o)=>t+(o.k||0),0);
+  $('qstats').innerHTML=`<div class="stat"><b>${qa}%</b><span>average quiz score</span></div><div class="stat"><b>${qd.length}</b><span>of ${qc.length} quizzed</span></div><div class="stat"><b>${ans?Math.round(100*cor/ans)+'%':'–'}</b><span>${ans} answers correct</span></div>`;
+  $('qsecStats').innerHTML=D.sections.map(s=>{const cs=qc.filter(c=>c.sec===s.key);if(!cs.length)return'';const a=Math.round(cs.reduce((t,c)=>t+(qconf(c.id)??0),0)/cs.length);
+    return `<div class="srow"><span>${esc(s.title)}</span><div class="bar"><i style="width:${a}%;background:${s.color}"></i></div><span>${a}%</span></div>`}).join('');
+}
+const say=t=>{$('msg').textContent=t};
+const dump=()=>JSON.stringify({app:'rl-toolkit',v:1,saved:new Date().toISOString(),progress:P,quiz:Qz});
+$('expBtn').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='rl-toolkit-progress.json';document.body.appendChild(a);a.click();a.remove();say('Exported rl-toolkit-progress.json')}catch(e){say('Export failed here; use Copy as text instead.')}};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(dump());say('Copied. Paste it into the import box on your other device.')}catch(e){$('impText').value=dump();say('Clipboard unavailable: the text is in the box below, select and copy it.')}};
+function importText(t){try{const o=JSON.parse(t);const p=o.progress||o;let k=0;for(const[id,v]of Object.entries(p)){if(!byId(id)||typeof v.c!=='number')continue;if(!P[id]||(v.t||0)>=(P[id].t||0)){P[id]=v;k++}}
+  for(const[id,v]of Object.entries(o.quiz||{})){if(!byId(id)||typeof v.c!=='number')continue;if(!Qz[id]||(v.t||0)>=(Qz[id].t||0))Qz[id]=v}storeQ();save();prog();say(`Imported ${k} cards (newer entries win).`)}catch(e){say('That does not look like exported progress.')}}
+$('impBtn').onclick=()=>importText($('impText').value);
+$('impFile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(importText)};
+$('resetBtn').onclick=()=>{if($('resetBtn').dataset.sure){P={};Qz={};storeQ();QZ=null;S.resetAt=Date.now();saveS();save();prog();say('All progress cleared.');delete $('resetBtn').dataset.sure;$('resetBtn').textContent='Reset all progress'}else{$('resetBtn').dataset.sure=1;$('resetBtn').textContent='Tap again to confirm reset'}};
+
+/* sync: progress also lives in one private GitHub gist. Each sync downloads it, merges per card
+   (newer rating wins, so ratings made offline on any device are kept), stores the result locally
+   and uploads it if the gist was missing anything. A reset is recorded as resetAt: entries rated
+   before it are dropped on every device. */
+const SKEY='rlcards-sync-v1',GFILE='rl-toolkit-progress.json',API='https://api.github.com';
+let S={};try{S=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){S={}}
+function saveS(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+let state='',syncErr='',running=null,again=false,tmr=null;
+const same=(a,b)=>a.t===b.t&&a.c===b.c&&a.n===b.n&&a.r===b.r;
+function mergeProg(local,remote,resetAt){
+  const out={},keep=v=>v&&typeof v==='object'&&typeof v.c==='number'&&(v.t||0)>resetAt;
+  let changedLocal=false,needPush=false;
+  for(const id of new Set([...Object.keys(local),...Object.keys(remote)])){
+    const a=keep(local[id])?local[id]:null,b=keep(remote[id])?remote[id]:null;
+    if(local[id]&&!a)changedLocal=true;
+    if(remote[id]&&!b)needPush=true;
+    const w=!a?b:!b?a:((b.t||0)>(a.t||0)?b:a);
+    if(!w)continue;
+    out[id]=w;
+    if(!a||!same(a,w))changedLocal=true;
+    if(!b||!same(b,w))needPush=true;
+  }
+  return {out,changedLocal,needPush};
+}
+async function gh(path,opt={}){
+  const r=await fetch(API+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+S.token,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function findGist(){ // the same token on a second device finds the gist the first one made
+  for(let p=1;p<=10;p++){const gs=await gh(`/gists?per_page=100&page=${p}`);const g=gs.find(g=>g.files&&g.files[GFILE]);if(g)return g.id;if(gs.length<100)break}
+  return null;
+}
+const payload=()=>JSON.stringify({files:{[GFILE]:{content:JSON.stringify({app:'rl-toolkit',v:1,saved:new Date().toISOString(),resetAt:S.resetAt||0,progress:P,quiz:Qz})}}});
+function syncNow(){
+  if(!S.token)return Promise.resolve();
+  if(running){again=true;return running}
+  if(!navigator.onLine){state='offline';syncUI();return Promise.resolve()}
+  $('syncMsg').textContent='';
+  running=(async()=>{
+    S.dirty=false;state='busy';syncUI(); // ratings made during the sync set dirty again
+    try{
+      if(!S.gist){
+        S.gist=await findGist();
+        if(!S.gist)S.gist=(await gh('/gists',{method:'POST',body:JSON.stringify({description:'RL Toolkit flash-card progress (written by the app)',public:false,files:{[GFILE]:{content:'{}'}}})})).id;
+        saveS();
+      }
+      const g=await gh('/gists/'+S.gist);
+      let R={};try{R=JSON.parse((g.files[GFILE]||{}).content||'{}')||{}}catch(e){}
+      const rAt=R.resetAt||0,resetAt=Math.max(S.resetAt||0,rAt);S.resetAt=resetAt;
+      const m=mergeProg(P,R.progress||{},resetAt),mq=mergeProg(Qz,R.quiz||{},resetAt);
+      if(m.changedLocal){P=m.out;store()}
+      if(mq.changedLocal){Qz=mq.out;storeQ()}
+      if(m.changedLocal||mq.changedLocal)refreshViews();
+      if(m.needPush||mq.needPush||resetAt>rAt||!g.files[GFILE])await gh('/gists/'+S.gist,{method:'PATCH',body:payload()});
+      S.last=Date.now();state='ok';syncErr='';
+    }catch(e){
+      S.dirty=true;state='err';
+      if(e.status===401){syncErr='GitHub no longer accepts the token (expired or revoked). Disconnect and paste a new one.'}
+      else if(e.status===404){S.gist=null;syncErr='The sync gist was missing; it will be found or recreated on the next sync.'}
+      else if(e.status===403){syncErr='The token is not allowed to use gists, or GitHub is rate-limiting. Make a token with the gist permission.'}
+      else{syncErr='Could not reach GitHub. Ratings are saved here and will sync later.'}
+    }finally{saveS();running=null;syncUI();if(again){again=false;setTimeout(syncNow,300)}}
+  })();
+  return running;
+}
+window.syncLater=()=>{if(!S.token)return;S.dirty=true;saveS();syncUI();clearTimeout(tmr);tmr=setTimeout(syncNow,2500)};
+function refreshViews(){if(!D)return;if(!$('v-prog').hidden)prog();if(!$('v-deck').hidden)deck();if(!$('v-study').hidden&&!back&&pos<queue.length)render();if(!$('v-quiz').hidden&&!QZ)qrender()}
+function ago(t){const s=(Date.now()-t)/1e3;return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':'on '+new Date(t).toLocaleDateString()}
+function syncUI(){
+  const on=!!S.token,d=$('sdot');
+  $('syncOn').hidden=!on;$('syncOff').hidden=on;d.hidden=!on;
+  if(!on)return;
+  const off=!navigator.onLine||state==='offline';
+  const txt=state==='busy'?'Syncing…':state==='err'?syncErr:off?'Offline. Ratings are saved here and will sync when you are back online.':S.dirty?'Changes waiting to sync.':S.last?`In sync with GitHub (last synced ${ago(S.last)}).`:'Connected.';
+  $('syncStat').textContent=txt;d.title=txt;
+  d.dataset.s=state==='busy'?'busy':state==='err'?'err':(off||S.dirty)?'wait':'ok';
+}
+$('connBtn').onclick=async()=>{
+  const t=$('tokIn').value.trim();
+  if(!/^[A-Za-z0-9_]{20,}$/.test(t)){$('syncMsg').textContent='That does not look like a GitHub token.';return}
+  S={token:t,gist:null,resetAt:S.resetAt||0,dirty:true};saveS();$('tokIn').value='';
+  $('syncMsg').textContent='Connecting…';
+  await syncNow();
+  if(state==='ok')$('syncMsg').textContent='Connected. Progress on this device and on GitHub are now merged.';
+  else if(state==='err'&&!/reach/.test(syncErr)){const bad=/no longer accepts/.test(syncErr);S={resetAt:S.resetAt||0};saveS();state='';syncUI();
+    $('syncMsg').textContent=bad?'GitHub did not accept this token. Check that it was copied in full and has the gist permission.':syncErr}
+  else $('syncMsg').textContent='';
+};
+$('syncBtn').onclick=async()=>{$('syncMsg').textContent='';await syncNow();if(state==='ok')$('syncMsg').textContent='Synced.'};
+$('unsyncBtn').onclick=()=>{S={resetAt:S.resetAt||0};saveS();state='';syncUI();$('syncMsg').textContent='Disconnected. Progress stays on this device and in the gist.'};
+document.addEventListener('visibilitychange',()=>{if(!S.token)return;if(document.visibilityState==='visible')syncNow();else if(S.dirty){clearTimeout(tmr);syncNow()}});
+addEventListener('online',()=>{if(S.token)syncNow()});addEventListener('offline',syncUI);
+setInterval(()=>{if(S.token&&document.visibilityState==='visible'){if(S.dirty&&!running)syncNow();else syncUI()}},60000);
+syncUI();
+
+/* theme: automatic (follows the device) → light → dark, remembered per device */
+{
+  const ICON={auto:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
+    light:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'};
+  const NAME={auto:'Theme: automatic (follows the device)',light:'Theme: light',dark:'Theme: dark'};
+  let theme='auto';try{theme=localStorage.getItem('rlcards-theme')||'auto'}catch(e){}
+  const toast=document.createElement('div');toast.className='toast';document.body.appendChild(toast);let tt=null;
+  function setTheme(t,announce){
+    theme=t;if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+    try{localStorage.setItem('rlcards-theme',t)}catch(e){}
+    const b=$('thmBtn');b.innerHTML=ICON[t];b.title=NAME[t]+'. Tap to change.';b.setAttribute('aria-label',b.title);
+    if(announce){toast.textContent=NAME[t];toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),1400)}
+  }
+  $('thmBtn').onclick=()=>setTheme({auto:'light',light:'dark',dark:'auto'}[theme]||'auto',true);
+  setTheme(['auto','light','dark'].includes(theme)?theme:'auto',false);
+}
+
+/* writing space: an infinite page beside the cards (landscape on iPad / Mac). Strokes are polylines in world
+   coordinates; view {x,y,s} maps world to screen as (w - x)·s. Saved per device in localStorage 'rlink-v1'. */
+{
+  const IK='rlink-v1',CLIP='rlink-clip',PEN=2.4,ERA=12;
+  const wide=window.matchMedia?matchMedia('(orientation:landscape) and (min-width:900px)'):{matches:true};
+  const box=$('ikBox'),cv=$('ikCv'),hint=$('ikHint');let ctx=null;try{ctx=cv.getContext('2d')}catch(e){}
+  let S=[],nid=1,view={x:0,y:0,s:1},tool='pen',col='k',sel=new Set(),clip=null,U=[],R=[];
+  let penSeen=false,act=null,cur=null,lasso=null,drag=null,erased=null,lastE=null;
+  const ptrs=new Map(),C={};let BG='#fff',cw=0,ch=0,dpr=1;
+  function bb(s){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;const p=s.p;
+    for(let i=0;i<p.length;i+=2){if(p[i]<a)a=p[i];if(p[i]>c)c=p[i];if(p[i+1]<b)b=p[i+1];if(p[i+1]>d)d=p[i+1]}s.b=[a,b,c,d];return s}
+  const mk=(c,w,p)=>bb({id:nid++,c,w,p});
+  try{const o=JSON.parse(localStorage.getItem(IK)||'null');if(o){S=(o.s||[]).filter(s=>s.p&&s.p.length>=2).map(s=>mk(s.c,s.w,s.p));if(o.v&&o.v.s>0)view=o.v}}catch(e){}
+  let st=null;
+  function save(){clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(IK,JSON.stringify({s:S.map(s=>({c:s.c,w:s.w,p:s.p})),v:view}))}
+    catch(e){note('The writing space is full on this device. Clear some of it.')}},300)}
+  let nt=null;function note(t){const el=document.querySelector('.toast');if(!el)return;el.textContent=t;el.classList.add('on');clearTimeout(nt);nt=setTimeout(()=>el.classList.remove('on'),1800)}
+  const isOpen=()=>document.body.classList.contains('ink')&&wide.matches;
+  function colors(){for(const d of document.querySelectorAll('.ikc'))C[d.dataset.c]=getComputedStyle(d).backgroundColor;
+    const cs=getComputedStyle(box);BG=cs.backgroundColor;C.grid=cs.color}
+  function fit(){if(!isOpen())return;const r=box.getBoundingClientRect();dpr=window.devicePixelRatio||1;cw=r.width;ch=r.height;
+    cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);cv.style.width=cw+'px';cv.style.height=ch+'px';paint()}
+  let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})};
+  function path(p){ctx.beginPath();ctx.moveTo(p[0],p[1]);if(p.length<=2){ctx.lineTo(p[0]+.01,p[1]);return}
+    for(let i=2;i<p.length-2;i+=2)ctx.quadraticCurveTo(p[i],p[i+1],(p[i]+p[i+2])/2,(p[i+1]+p[i+3])/2);
+    ctx.lineTo(p[p.length-2],p[p.length-1])}
+  function line(s,hi){if(hi){ctx.strokeStyle='rgba(74,125,255,.35)';ctx.lineWidth=s.w+7/view.s;path(s.p);ctx.stroke()}
+    ctx.strokeStyle=C[s.c]||C.k||'#000';ctx.lineWidth=s.w;path(s.p);ctx.stroke()}
+  function selBox(){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const s of S)if(sel.has(s.id)){a=Math.min(a,s.b[0]);b=Math.min(b,s.b[1]);c=Math.max(c,s.b[2]);d=Math.max(d,s.b[3])}return a<=c?[a,b,c,d]:null}
+  function paint(){
+    hint.hidden=S.length>0||!!cur;if(!ctx||!isOpen()||!cw)return;
+    const s=view.s;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=BG;ctx.fillRect(0,0,cw,ch);
+    let g=32;while(g*s<18)g*=2;while(g*s>72)g/=2;ctx.fillStyle=C.grid;const z=Math.max(1.5,Math.min(2.5,2*s));
+    for(let x=Math.floor(view.x/g)*g;x<view.x+cw/s;x+=g)for(let y=Math.floor(view.y/g)*g;y<view.y+ch/s;y+=g)ctx.fillRect((x-view.x)*s-z/2,(y-view.y)*s-z/2,z,z);
+    ctx.setTransform(dpr*s,0,0,dpr*s,-view.x*s*dpr,-view.y*s*dpr);ctx.lineCap='round';ctx.lineJoin='round';
+    const x0=view.x,y0=view.y,x1=x0+cw/s,y1=y0+ch/s;
+    for(const t of S)if(t.b[2]+t.w>=x0&&t.b[0]-t.w<=x1&&t.b[3]+t.w>=y0&&t.b[1]-t.w<=y1)line(t,sel.has(t.id));
+    if(cur)line(cur);
+    ctx.setLineDash([6/s,5/s]);ctx.lineWidth=1.3/s;ctx.strokeStyle='rgba(74,125,255,.9)';
+    const sb=sel.size&&selBox();if(sb){const m=8/s;ctx.strokeRect(sb[0]-m,sb[1]-m,sb[2]-sb[0]+2*m,sb[3]-sb[1]+2*m)}
+    if(lasso&&lasso.length>2){ctx.beginPath();ctx.moveTo(lasso[0],lasso[1]);for(let i=2;i<lasso.length;i+=2)ctx.lineTo(lasso[i],lasso[i+1]);ctx.closePath();ctx.stroke()}
+    ctx.setLineDash([])}
+  function btns(){$('ikUndo').disabled=!U.length;$('ikRedo').disabled=!R.length;$('ikCopy').disabled=!sel.size;
+    for(const[id,t]of[['ikPen','pen'],['ikEra','eraser'],['ikSel','select']])$(id).setAttribute('aria-pressed',tool===t);
+    for(const d of document.querySelectorAll('.ikc'))d.setAttribute('aria-pressed',tool==='pen'&&d.dataset.c===col)}
+  function setTool(t){tool=t;if(t!=='select')sel.clear();btns();draw()}
+  /* undo / redo: {t:'add'|'del', s:[strokes]} or {t:'move', ids, dx, dy} */
+  function did(a){U.push(a);if(U.length>300)U.shift();R=[];btns();save()}
+  function shift(ids,dx,dy){const k=new Set(ids);for(const s of S)if(k.has(s.id)){for(let i=0;i<s.p.length;i+=2){s.p[i]+=dx;s.p[i+1]+=dy}bb(s)}}
+  function apply(a,back){
+    const add=(a.t==='add')!==back;
+    if(a.t==='move')shift(a.ids,back?-a.dx:a.dx,back?-a.dy:a.dy);
+    else if(add)S.push(...a.s);else{const k=new Set(a.s.map(s=>s.id));S=S.filter(s=>!k.has(s.id))}
+    const have=new Set(S.map(s=>s.id));for(const id of[...sel])if(!have.has(id))sel.delete(id)}
+  function undo(){const a=U.pop();if(!a)return;apply(a,true);R.push(a);btns();draw();save()}
+  function redo(){const a=R.pop();if(!a)return;apply(a,false);U.push(a);btns();draw();save()}
+  function delSel(){if(!sel.size)return;const d=S.filter(s=>sel.has(s.id));S=S.filter(s=>!sel.has(s.id));sel.clear();did({t:'del',s:d});draw()}
+  /* geometry */
+  function W(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/view.s+view.x,(e.clientY-r.top)/view.s+view.y]}
+  function dseg(px,py,ax,ay,bx,by){const vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy;let t=l?((px-ax)*vx+(py-ay)*vy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*vx,py-ay-t*vy)}
+  function hits(s,x,y,r){r+=s.w/2;if(x<s.b[0]-r||x>s.b[2]+r||y<s.b[1]-r||y>s.b[3]+r)return false;const p=s.p;
+    if(p.length<=2)return Math.hypot(x-p[0],y-p[1])<=r;for(let i=0;i<p.length-2;i+=2)if(dseg(x,y,p[i],p[i+1],p[i+2],p[i+3])<=r)return true;return false}
+  function eraseAt(x,y){const r=ERA/view.s;for(let i=S.length-1;i>=0;i--)if(hits(S[i],x,y,r)){erased.push(S[i]);sel.delete(S[i].id);S.splice(i,1)}}
+  function inPoly(x,y,q){let c=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){const xi=q[i],yi=q[i+1],xj=q[j],yj=q[j+1];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+  /* one pointer draws / erases / selects */
+  function begin(e){const[x,y]=W(e);
+    if(tool==='pen'){cur={id:nid++,c:col,w:PEN/view.s,p:[x,y]}}
+    else if(tool==='eraser'){erased=[];lastE=[x,y];eraseAt(x,y)}
+    else{const b=sel.size&&selBox(),m=14/view.s;
+      if(b&&x>=b[0]-m&&x<=b[2]+m&&y>=b[1]-m&&y<=b[3]+m)drag={x,y,dx:0,dy:0};else{sel.clear();lasso=[x,y]}}
+    btns();draw()}
+  function move(e){const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];
+    for(const ev of evs.length?evs:[e]){const[x,y]=W(ev);
+      if(cur){const p=cur.p;if(Math.hypot(x-p[p.length-2],y-p[p.length-1])*view.s>=.8)p.push(x,y)}
+      else if(erased){const r=ERA/view.s,n=Math.ceil(Math.hypot(x-lastE[0],y-lastE[1])/(r/2));
+        for(let k=1;k<=n;k++)eraseAt(lastE[0]+(x-lastE[0])*k/n,lastE[1]+(y-lastE[1])*k/n);lastE=[x,y]}
+      else if(drag){const dx=x-drag.x,dy=y-drag.y;shift([...sel],dx,dy);drag.x=x;drag.y=y;drag.dx+=dx;drag.dy+=dy}
+      else if(lasso)lasso.push(x,y)}
+    draw()}
+  function end(commit){
+    if(cur){if(commit){cur.p=cur.p.map(v=>Math.round(v*10)/10);bb(cur);S.push(cur);did({t:'add',s:[cur]})}cur=null}
+    else if(erased){if(!commit)S.push(...erased);else if(erased.length)did({t:'del',s:erased});erased=null}
+    else if(drag){if(!commit)shift([...sel],-drag.dx,-drag.dy);else if(drag.dx||drag.dy)did({t:'move',ids:[...sel],dx:drag.dx,dy:drag.dy});drag=null}
+    else if(lasso){if(commit&&lasso.length>=6)for(const s of S){let k=0;for(let i=0;i<s.p.length;i+=2)if(inPoly(s.p[i],s.p[i+1],lasso))k++;if(k*4>=s.p.length)sel.add(s.id)}lasso=null}
+    act=null;btns();draw()}
+  /* fingers (and right/middle mouse) scroll and zoom */
+  function geo(){const a=[...ptrs.values()].filter(p=>p.g).slice(0,2);if(!a.length)return null;
+    const cx=a.reduce((t,p)=>t+p.x,0)/a.length,cy=a.reduce((t,p)=>t+p.y,0)/a.length;return{n:a.length,cx,cy,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}}
+  function zoomAt(sx,sy,k){const r=cv.getBoundingClientRect(),ns=Math.max(.15,Math.min(6,view.s*k)),wx=(sx-r.left)/view.s+view.x,wy=(sy-r.top)/view.s+view.y;
+    view={x:wx-(sx-r.left)/ns,y:wy-(sy-r.top)/ns,s:ns}}
+  cv.addEventListener('pointerdown',e=>{
+    try{cv.setPointerCapture(e.pointerId)}catch(err){}
+    const p={x:e.clientX,y:e.clientY,t:e.pointerType,g:false};ptrs.set(e.pointerId,p);
+    if(e.pointerType==='pen'){penSeen=true;for(const q of ptrs.values())if(q.t==='touch')q.g=false;if(act&&act.t!=='pen')end(false)}
+    const touch=e.pointerType==='touch';
+    if(touch&&act&&act.t==='pen')return;                       // palm while writing: ignore
+    if((touch&&(penSeen||act))||(e.pointerType==='mouse'&&e.button!==0)){
+      if(act)end(false);                                        // second finger: undo the half-drawn stroke, then scroll/zoom
+      p.g=true;for(const q of ptrs.values())if(q.t==='touch')q.g=true;return}
+    if(act)return;
+    act={id:e.pointerId,t:e.pointerType};begin(e)});
+  cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+    if(act&&act.id===e.pointerId){p.x=e.clientX;p.y=e.clientY;move(e);return}
+    if(!p.g){p.x=e.clientX;p.y=e.clientY;return}
+    const a=geo();p.x=e.clientX;p.y=e.clientY;const b=geo();if(!a||!b||a.n!==b.n)return;
+    if(a.d&&b.d)zoomAt(a.cx,a.cy,b.d/a.d);view.x-=(b.cx-a.cx)/view.s;view.y-=(b.cy-a.cy)/view.s;draw();save()});
+  const up=e=>{if(act&&act.id===e.pointerId)end(true);ptrs.delete(e.pointerId)};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('wheel',e=>{e.preventDefault();
+    if(e.ctrlKey)zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY/120));else{view.x+=e.deltaX/view.s;view.y+=e.deltaY/view.s}draw();save()},{passive:false});
+  for(const ev of['gesturestart','gesturechange','touchmove'])box.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  /* copy / paste: strokes stay editable inside the app; the selection also goes to the system clipboard as a picture */
+  function png(ss){const b=[Infinity,Infinity,-Infinity,-Infinity];for(const s of ss){b[0]=Math.min(b[0],s.b[0]-s.w);b[1]=Math.min(b[1],s.b[1]-s.w);b[2]=Math.max(b[2],s.b[2]+s.w);b[3]=Math.max(b[3],s.b[3]+s.w)}
+    const k=2,m=16,c=document.createElement('canvas');c.width=Math.ceil((b[2]-b[0])*k+2*m);c.height=Math.ceil((b[3]-b[1])*k+2*m);
+    const x=c.getContext('2d'),INK={k:'#151826',b:'#1e5fd0',r:'#d32f2f'};x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    x.setTransform(k,0,0,k,m-b[0]*k,m-b[1]*k);x.lineCap='round';x.lineJoin='round';const o=ctx;ctx=x;
+    for(const s of ss){x.strokeStyle=INK[s.c]||INK.k;x.lineWidth=s.w;path(s.p);x.stroke()}ctx=o;
+    return new Promise(res=>c.toBlob(res,'image/png'))}
+  function copy(){if(!sel.size){note('Pick the select tool and draw a loop around some writing first');return}
+    const ss=S.filter(s=>sel.has(s.id));clip=ss.map(s=>({c:s.c,w:s.w,p:s.p.slice()}));
+    try{localStorage.setItem(CLIP,JSON.stringify(clip))}catch(e){}
+    try{if(ctx&&navigator.clipboard&&window.ClipboardItem)navigator.clipboard.write([new ClipboardItem({'image/png':png(ss)})]).catch(()=>{})}catch(e){}
+    note('Copied '+ss.length+(ss.length===1?' stroke':' strokes'))}
+  function paste(){if(!clip)try{clip=JSON.parse(localStorage.getItem(CLIP)||'null')}catch(e){}
+    if(!clip||!clip.length){note('Nothing copied yet');return}
+    let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const s of clip)for(let i=0;i<s.p.length;i+=2){a=Math.min(a,s.p[i]);c=Math.max(c,s.p[i]);b=Math.min(b,s.p[i+1]);d=Math.max(d,s.p[i+1])}
+    let dx=view.x+(cw||400)/view.s/2-(a+c)/2,dy=view.y+(ch||400)/view.s/2-(b+d)/2;
+    if(Math.abs(dx)*view.s<30&&Math.abs(dy)*view.s<30){dx+=30/view.s;dy+=30/view.s}
+    const ns=clip.map(s=>mk(s.c,s.w,s.p.map((v,i)=>v+(i%2?dy:dx))));S.push(...ns);
+    tool='select';sel=new Set(ns.map(s=>s.id));did({t:'add',s:ns});draw();note('Pasted. Drag it into place.')}
+  function showAll(){if(!S.length){view={x:0,y:0,s:1}}else{let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+      for(const s of S){a=Math.min(a,s.b[0]);b=Math.min(b,s.b[1]);c=Math.max(c,s.b[2]);d=Math.max(d,s.b[3])}
+      const w=cw||400,h=ch||400,ns=Math.max(.15,Math.min(1,(w-48)/(c-a||1),(h-48)/(d-b||1)));view={x:(a+c)/2-w/2/ns,y:(b+d)/2-h/2/ns,s:ns}}
+    draw();save()}
+  function clearAll(){if(!S.length)return;if(!confirm('Clear the whole writing space? Undo brings it back.'))return;
+    const d=S;S=[];sel.clear();did({t:'del',s:d});draw()}
+  $('ikPen').onclick=()=>setTool('pen');$('ikEra').onclick=()=>setTool('eraser');$('ikSel').onclick=()=>setTool('select');
+  for(const d of document.querySelectorAll('.ikc'))d.onclick=()=>{col=d.dataset.c;setTool('pen')};
+  $('ikUndo').onclick=undo;$('ikRedo').onclick=redo;$('ikCopy').onclick=copy;$('ikPaste').onclick=paste;
+  $('ikFit').onclick=showAll;$('ikClear').onclick=clearAll;
+  function setOpen(o){document.body.classList.toggle('ink',o);$('inkBtn').setAttribute('aria-pressed',o);
+    try{localStorage.setItem('rlink-open',o?'1':'0')}catch(e){}if(isOpen()){colors();fit()}}
+  $('inkBtn').onclick=()=>setOpen(!document.body.classList.contains('ink'));$('ikClose').onclick=()=>setOpen(false);
+  const refit=()=>{if(isOpen()){colors();fit()}};
+  if(window.ResizeObserver)new ResizeObserver(refit).observe(box);else addEventListener('resize',refit);
+  if(wide.addEventListener)wide.addEventListener('change',refit);
+  if(window.matchMedia){const dm=matchMedia('(prefers-color-scheme: dark)');dm.addEventListener&&dm.addEventListener('change',refit)}
+  new MutationObserver(refit).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  window.addEventListener('keydown',e=>{if(!isOpen()||/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase(),m=e.metaKey||e.ctrlKey;
+    let done=true;
+    if(m&&k==='z')e.shiftKey?redo():undo();else if(m&&k==='y')redo();
+    else if(m&&k==='c'&&sel.size&&!String(getSelection()).trim())copy();else if(m&&k==='v')paste();
+    else if((k==='backspace'||k==='delete')&&sel.size)delSel();else done=false;
+    if(done){e.preventDefault();e.stopPropagation()}},true);
+  window.__ink={get strokes(){return S},get sel(){return sel},get view(){return view}};
+  btns();let o0=false;try{o0=localStorage.getItem('rlink-open')==='1'}catch(e){}setOpen(o0);paint();
+}
+
+/* boot */
+load();loadQ();
+fetch('cards.json').then(r=>r.json()).then(d=>{
+  D=d;
+  let restored=false;
+  try{const s=JSON.parse(sessionStorage.getItem('rlq')||'null');if(s&&s.queue.every(id=>byId(id))){queue=s.queue;pos=s.pos;restored=true}}catch(e){}
+  if(restored){updFiltLabel();render()}else buildQueue();
+  syncNow();
+  $('mathwait').textContent='Loading maths…';
+  const sc=document.createElement('script');sc.src=MJ;sc.async=true;
+  sc.onload=()=>MathJax.startup.promise.then(()=>{mathReady=true;$('mathwait').textContent='';typeset($('card'))});
+  sc.onerror=()=>{$('mathwait').textContent='Maths could not load. Open the app once while online so it can be saved for offline use.'};
+  document.head.appendChild(sc);
+}).catch(()=>{$('card').innerHTML='<div class="front"><h2>Could not load cards</h2></div>'});
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+</script>
+</body>
+</html>
